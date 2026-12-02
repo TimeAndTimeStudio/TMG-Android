@@ -125,12 +125,12 @@ html, body {
 }
 
 #tmg-fab-drag {
-  width: 22px;
-  height: 36px;
+  width: 30px;
+  height: 38px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-secondary, #969696);
+  color: var(--accent, #ff8c00);
   background: var(--bg-tertiary, #333333);
   border-right: 1px solid var(--border-dark, #3c3c3c);
   flex-shrink: 0;
@@ -138,16 +138,22 @@ html, body {
   cursor: move;
 }
 
+#tmg-fab-drag.dragging {
+  background: var(--accent, #ff8c00);
+  color: #1e1e1e;
+}
+
 #tmg-fab-scroll {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 4px;
-  padding: 3px 4px;
+  gap: 5px;
+  padding: 4px 6px;
   overflow-x: auto;
   overflow-y: hidden;
+  touch-action: pan-x;
   -webkit-overflow-scrolling: touch;
-  max-width: min(230px, calc(100vw - 44px));
+  max-width: min(260px, calc(100vw - 52px));
 }
 
 #tmg-fab-scroll::-webkit-scrollbar {

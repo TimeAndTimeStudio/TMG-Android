@@ -339,10 +339,25 @@
   }
 
   function bindToolButton(btn, fn) {
+    let sx = 0, sy = 0, moved = false;
     btn.addEventListener('mousedown', (e) => e.preventDefault());
     btn.addEventListener('touchstart', (e) => {
-      e.preventDefault();
-      fn();
+      if (e.touches.length !== 1) return;
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+      moved = false;
+    }, { passive: true });
+    btn.addEventListener('touchmove', (e) => {
+      if (e.touches.length !== 1) return;
+      if (Math.abs(e.touches[0].clientX - sx) > 8 || Math.abs(e.touches[0].clientY - sy) > 8) {
+        moved = true;
+      }
+    }, { passive: true });
+    btn.addEventListener('touchend', (e) => {
+      if (!moved) {
+        e.preventDefault();
+        fn();
+      }
     }, { passive: false });
     btn.addEventListener('click', (e) => {
       if (e.detail !== 0) fn();
@@ -387,10 +402,29 @@
       group.style.left = x + 'px';
       group.style.top = y + 'px';
     };
-    const endDrag = () => { dragging = false; };
+    const endDrag = () => {
+      dragging = false;
+      dragHandle.classList.remove('dragging');
+    };
+
+    const clampToolbarToViewport = () => {
+      if (group.style.left && group.style.left !== 'auto') {
+        const w = group.offsetWidth || 200;
+        const h = group.offsetHeight || 40;
+        const curX = parseFloat(group.style.left) || 0;
+        const curY = parseFloat(group.style.top) || 0;
+        const clampedX = Math.max(4, Math.min(window.innerWidth - w - 4, curX));
+        const clampedY = Math.max(4, Math.min(window.innerHeight - h - 4, curY));
+        group.style.left = clampedX + 'px';
+        group.style.top = clampedY + 'px';
+      }
+    };
+    window.addEventListener('resize', clampToolbarToViewport);
+    window.addEventListener('orientationchange', () => setTimeout(clampToolbarToViewport, 80));
 
     dragHandle.addEventListener('touchstart', (e) => {
       if (e.touches.length !== 1) return;
+      dragHandle.classList.add('dragging');
       startDrag(e.touches[0].clientX, e.touches[0].clientY);
       e.preventDefault();
     }, { passive: false });
@@ -419,6 +453,29 @@
       else b.textContent = htmlOrText;
       return b;
     };
+
+    // Undo & Redo
+    const undoBtn = makeBtn(
+      'tmg-undo-btn',
+      'Undo',
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>',
+      true
+    );
+    bindToolButton(undoBtn, () => {
+      if (window.editor && typeof window.editor.undo === 'function') window.editor.undo();
+      else document.execCommand('undo');
+    });
+
+    const redoBtn = makeBtn(
+      'tmg-redo-btn',
+      'Redo',
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>',
+      true
+    );
+    bindToolButton(redoBtn, () => {
+      if (window.editor && typeof window.editor.redo === 'function') window.editor.redo();
+      else document.execCommand('redo');
+    });
 
     // Outdent line (remove tab) - left arrow icon
     const outdentBtn = makeBtn(
@@ -496,6 +553,8 @@
       }
     });
 
+    scrollBox.appendChild(undoBtn);
+    scrollBox.appendChild(redoBtn);
     scrollBox.appendChild(outdentBtn);
     scrollBox.appendChild(indentBtn);
     scrollBox.appendChild(enterBtn);
