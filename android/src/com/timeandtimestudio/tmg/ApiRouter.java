@@ -124,6 +124,10 @@ public final class ApiRouter {
             serveRawAssetFile(new File(pm.getAssetsDir(), "android-tool.css"), res, "text/css; charset=utf-8");
             return;
         }
+        if ("/android-tool.js".equals(p)) {
+            serveRawAssetFile(new File(pm.getAssetsDir(), "android-tool.js"), res, "text/javascript; charset=utf-8");
+            return;
+        }
         if ("/api/app-update/check".equals(p) && "GET".equals(m)) {
             res.sendJson(200, checkGitHubReleaseUpdate());
             return;
@@ -173,6 +177,10 @@ public final class ApiRouter {
         }
 
         if ("/api/project/new".equals(p) && "POST".equals(m)) {
+            if (!hasStoragePermission()) {
+                res.sendError(403, "Storage permission is required to create or open projects. Please allow All Files Access in Settings.");
+                return;
+            }
             JSONObject body = req.jsonBody();
             String name = body.optString("name", "");
             String basePath = body.optString("path", "");
@@ -194,6 +202,10 @@ public final class ApiRouter {
         }
 
         if ("/api/project/create".equals(p) && "POST".equals(m)) {
+            if (!hasStoragePermission()) {
+                res.sendError(403, "Storage permission is required to create or open projects. Please allow All Files Access in Settings.");
+                return;
+            }
             JSONObject body = req.jsonBody();
             String name = body.optString("name", "").trim();
             String baseDir = body.optString("path", "").trim();
@@ -232,6 +244,10 @@ public final class ApiRouter {
         }
 
         if ("/api/project/open".equals(p) && "POST".equals(m)) {
+            if (!hasStoragePermission()) {
+                res.sendError(403, "Storage permission is required to create or open projects. Please allow All Files Access in Settings.");
+                return;
+            }
             JSONObject body = req.jsonBody();
             String projectPath = body.optString("path", "");
             if (projectPath.isEmpty()) {
@@ -965,11 +981,18 @@ public final class ApiRouter {
             String html = new String(data, StandardCharsets.UTF_8);
             html = html.replace(
                     "</head>",
-                    "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover\">\n  <link rel=\"stylesheet\" href=\"/android-tool.css\">\n</head>"
+                    "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover\">\n  <style>html,body{background:#1e1e1e !important;}</style>\n  <link rel=\"stylesheet\" href=\"/android-tool.css\">\n  <script src=\"/android-tool.js\" defer></script>\n</head>"
             );
             data = html.getBytes(StandardCharsets.UTF_8);
         }
         res.sendBytes(200, MimeTypes.forPath(target.getName()), data, "no-cache");
+    }
+
+    private static boolean hasStoragePermission() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            return android.os.Environment.isExternalStorageManager();
+        }
+        return true;
     }
 
     private JSONObject checkGitHubReleaseUpdate() throws JSONException {

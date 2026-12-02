@@ -16,12 +16,25 @@ canvas {
 
 /* Prevent horizontal overflow and ensure touch-friendly toolbars */
 @media (max-width: 900px) {
-  .topbar, .menubar, .toolbar, header {
+  .topbar, .menubar, .toolbar {
     overflow-x: auto !important;
     overflow-y: hidden !important;
     white-space: nowrap;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
+  }
+  header#topbar {
+    overflow: visible !important;
+  }
+  .menu-pop {
+    display: flex;
+    flex-direction: column;
+    max-height: 75dvh !important;
+    overflow-y: auto !important;
+    z-index: 9999 !important;
+  }
+  .menu-pop[hidden] {
+    display: none !important;
   }
   .topbar::-webkit-scrollbar,
   .menubar::-webkit-scrollbar,
@@ -66,4 +79,73 @@ canvas {
     max-height: 28dvh !important;
     flex-shrink: 0;
   }
+}
+
+/* Collapsible sections across Pixel Editor, Tile Map, and Tile Set */
+.panel-section > .tmg-collapsible-title {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  padding: 4px 2px;
+}
+
+.tmg-sec-chevron-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+
+.tmg-sec-chevron {
+  display: block;
+}
+
+.panel-section.tmg-sec-collapsed {
+  padding-bottom: 4px !important;
+}
+
+.panel-section.tmg-sec-collapsed > :not(.panel-title) {
+  display: none !important;
+}
+
+.panel-section.tmg-sec-collapsed > .tmg-collapsible-title .tmg-sec-chevron-wrap {
+  transform: rotate(-90deg);
+}
+
+/* Pixel Editor: collapsible Size group */
+.tmg-size-toggle {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  padding: 2px 4px;
+}
+
+.tmg-size-group.tmg-size-collapsed > :not(#size-label) {
+  display: none !important;
+}
+
+.tmg-size-group.tmg-size-collapsed .tmg-sec-chevron-wrap {
+  transform: rotate(-90deg);
+}
+
+/* Pixel Editor: compact Color wheel to fit mobile panel cleanly */
+#color-group {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#color-wheel {
+  max-width: min(156px, 100%) !important;
+  height: auto !important;
+  display: block;
+  margin: 0 auto;
 }

@@ -2,6 +2,7 @@ package com.timeandtimestudio.tmg;
 
 import android.content.Context;
 import android.content.res.AssetManager;
+import android.os.Environment;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -23,16 +24,16 @@ public final class AssetExtractor {
         File filesDir = context.getFilesDir();
         this.assetsDir = new File(filesDir, "tmg-assets");
         this.dataDir = new File(filesDir, "tmg-home");
-        File extFiles = context.getExternalFilesDir(null);
-        this.projectsDir = new File(extFiles != null ? extFiles : filesDir, "projects");
+        File docsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS);
+        this.projectsDir = new File(docsDir != null ? docsDir : filesDir, "TMG");
     }
 
     public void prepare(Context context) throws IOException {
         if (!dataDir.exists() && !dataDir.mkdirs()) {
             throw new IOException("Failed to create data directory: " + dataDir);
         }
-        if (!projectsDir.exists() && !projectsDir.mkdirs()) {
-            throw new IOException("Failed to create projects directory: " + projectsDir);
+        if (!projectsDir.exists()) {
+            projectsDir.mkdirs();
         }
 
         AssetManager am = context.getAssets();

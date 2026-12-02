@@ -683,3 +683,47 @@ body.android-tool-fullscreen #editor-panel {
 .android-spotify-bar .status-bar-item {
   flex-shrink: 0;
 }
+
+#status-clock {
+  display: none !important;
+}
+
+.editor-tab-close {
+  padding-bottom: 2px !important;
+}
+
+#docs-view,
+#docs-view iframe {
+  background: #1e1e1e !important;
+}
+
+/* Docs pages: fit mobile viewport cleanly without horizontal scrollbar */
+#docs-view {
+  overflow-x: hidden !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+
+#docs-view * {
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+#docs-view pre {
+  white-space: pre-wrap !important;
+  word-break: break-word !important;
+  overflow-x: hidden !important;
+}
+
+#docs-view table {
+  display: block;
+  width: 100% !important;
+  overflow-x: auto !important;
+}
+
+#docs-view img {
+  max-width: 100% !important;
+  height: auto !important;
+}
