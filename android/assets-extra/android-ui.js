@@ -363,12 +363,35 @@
     }
   }
 
+  function setupPopupDismissOnOutsideTap() {
+    const dismiss = (e) => {
+      const target = e.target;
+      const ac = document.getElementById('autocomplete-widget');
+      if (ac && ac.style.display !== 'none' && (!target || !ac.contains(target))) {
+        if (window.autocomplete && typeof window.autocomplete.hide === 'function') {
+          window.autocomplete.hide();
+        }
+        ac.style.display = 'none';
+      }
+      const sig = document.getElementById('signature-widget');
+      if (sig && sig.style.display !== 'none' && (!target || !sig.contains(target))) {
+        if (window.signatureHelp && typeof window.signatureHelp.hide === 'function') {
+          window.signatureHelp.hide();
+        }
+        sig.style.display = 'none';
+      }
+    };
+    document.addEventListener('touchstart', dismiss, true);
+    document.addEventListener('mousedown', dismiss, true);
+  }
+
   function init() {
     patchPreviewForAndroid();
     installExportZipMenu();
     createFloatingControls();
     applyKeyboardLock();
     setupGlobalKeyboardGuard();
+    setupPopupDismissOnOutsideTap();
     syncLandscapeLayout();
     setupTouchResize();
     setupToolFullscreenObserver();
