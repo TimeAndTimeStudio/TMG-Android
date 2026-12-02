@@ -112,6 +112,10 @@ public final class ApiRouter {
             serveRawAssetFile(new File(pm.getAssetsDir(), "android-ui.js"), res, "text/javascript; charset=utf-8");
             return;
         }
+        if ("/android-tool.css".equals(p)) {
+            serveRawAssetFile(new File(pm.getAssetsDir(), "android-tool.css"), res, "text/css; charset=utf-8");
+            return;
+        }
         if ("/api/app-update/check".equals(p) && "GET".equals(m)) {
             res.sendJson(200, checkGitHubReleaseUpdate());
             return;
@@ -901,17 +905,21 @@ public final class ApiRouter {
         File toolDir = new File(pm.getAssetsDir(), "tool");
         String rel = pathname.replaceFirst("^/tool/?", "");
         if (rel.isEmpty() || rel.endsWith("/")) rel += "index.html";
-        serveSandboxedFile(toolDir, rel, res, false);
+        serveSandboxedFile(toolDir, rel, res, false, rel.endsWith("index.html"));
     }
 
     private void servePublic(String pathname, HttpResponse res) throws IOException {
         File publicDir = new File(pm.getAssetsDir(), "public");
         String rel = pathname.startsWith("/") ? pathname.substring(1) : pathname;
         if (rel.isEmpty()) rel = "index.html";
-        serveSandboxedFile(publicDir, rel, res, "index.html".equals(rel));
+        serveSandboxedFile(publicDir, rel, res, "index.html".equals(rel), false);
     }
 
     private void serveSandboxedFile(File rootDir, String rel, HttpResponse res, boolean injectAndroidCss) throws IOException {
+        serveSandboxedFile(rootDir, rel, res, injectAndroidCss, false);
+    }
+
+    private void serveSandboxedFile(File rootDir, String rel, HttpResponse res, boolean injectAndroidCss, boolean injectToolCss) throws IOException {
         File root = rootDir.getCanonicalFile();
         File target = new File(root, rel).getCanonicalFile();
         if (!ProjectManager.isInside(root, target)) {
@@ -943,6 +951,13 @@ public final class ApiRouter {
             html = html.replace(
                     "</body>",
                     "  <script src=\"android-ui.js\"></script>\n  <script src=\"android-update.js\"></script>\n</body>"
+            );
+            data = html.getBytes(StandardCharsets.UTF_8);
+        } else if (injectToolCss) {
+            String html = new String(data, StandardCharsets.UTF_8);
+            html = html.replace(
+                    "</head>",
+                    "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover\">\n  <link rel=\"stylesheet\" href=\"/android-tool.css\">\n</head>"
             );
             data = html.getBytes(StandardCharsets.UTF_8);
         }

@@ -85,12 +85,19 @@ html, body {
   padding-right: env(safe-area-inset-right, 0px);
 }
 
-/* Floating Rotate Screen Button (bottom-right corner) */
-#tmg-rotate-btn {
+/* Floating Corner Controls (Keyboard Toggle + Rotate Screen) */
+#tmg-fab-group {
   position: fixed;
-  right: calc(12px + env(safe-area-inset-right, 0px));
+  right: calc(10px + env(safe-area-inset-right, 0px));
   bottom: calc(36px + env(safe-area-inset-bottom, 0px));
   z-index: 5000;
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+}
+
+#tmg-kbd-btn,
+#tmg-rotate-btn {
   width: 40px;
   height: 40px;
   border-radius: 50%;
@@ -106,9 +113,37 @@ html, body {
   -webkit-backdrop-filter: blur(4px);
 }
 
+#tmg-kbd-btn.active {
+  background: var(--accent, #ff8c00);
+  color: #1e1e1e;
+  border-color: var(--accent, #ff8c00);
+}
+
+#tmg-kbd-btn:active,
 #tmg-rotate-btn:active {
   transform: scale(0.92);
-  background: var(--bg-active, #37373d);
+}
+
+/* Fullscreen mode when Pixel / Map / Tileset Tool tab is open */
+body.android-tool-fullscreen #right-panel,
+body.android-tool-fullscreen #bottom-panel,
+body.android-tool-fullscreen #editor-resize,
+body.android-tool-fullscreen #bottom-resize,
+body.android-tool-fullscreen #android-landscape-side {
+  display: none !important;
+}
+
+body.android-tool-fullscreen #editor-panel {
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+}
+
+/* Touch-friendly resize handles */
+.resize-handle {
+  touch-action: none;
+  background: var(--border-dark, #3c3c3c);
 }
 
 /* Start screen card centered & sized for mobile */

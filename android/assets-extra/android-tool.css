@@ -1,0 +1,69 @@
+/* TMG Android — Mobile Responsive Layout for Pixel Editor, Tile Map, and Tile Set Tools */
+
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+canvas {
+  touch-action: none;
+}
+
+/* Prevent horizontal overflow and ensure touch-friendly toolbars */
+@media (max-width: 900px) {
+  .topbar, .menubar, .toolbar, header {
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .topbar::-webkit-scrollbar,
+  .menubar::-webkit-scrollbar,
+  .toolbar::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  /* Compact sidebars on mobile */
+  .sidebar, .left-panel, .right-panel, .palette-panel, .layers-panel, aside {
+    max-width: 44vw !important;
+    min-width: 0 !important;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Modals / Save / Open dialogs fit mobile screen */
+  .modal, .dialog, .tm-dialog, .save-dialog, .open-dialog {
+    min-width: 0 !important;
+    width: min(94vw, 440px) !important;
+    max-width: 94vw !important;
+    max-height: 88dvh !important;
+    overflow: auto !important;
+    box-sizing: border-box;
+  }
+
+  button, select, input {
+    min-height: 32px;
+    font-size: 13px;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 700px) {
+  .workspace, .main, .editor-layout, .app-body {
+    flex-direction: column !important;
+  }
+
+  .sidebar, .left-panel, .right-panel, .palette-panel, .layers-panel, aside {
+    width: 100% !important;
+    max-width: none !important;
+    max-height: 28dvh !important;
+    flex-shrink: 0;
+  }
+}

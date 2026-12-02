@@ -1,6 +1,48 @@
-/* TMG Android — Mobile UI Controls (Rotate Button, External Tab Preview, Landscape Dock) */
+/* TMG Android — Mobile UI Controls (Keyboard Toggle, Rotate, Touch Resize, Tool Fullscreen, Export .zip) */
 (function () {
   'use strict';
+
+  let keyboardEnabled = false;
+
+  function applyKeyboardLock() {
+    const mode = keyboardEnabled ? 'text' : 'none';
+    const editor = document.getElementById('code-editor');
+    if (editor) {
+      editor.setAttribute('inputmode', mode);
+      editor.inputMode = mode;
+    }
+    const kbdBtn = document.getElementById('tmg-kbd-btn');
+    if (kbdBtn) {
+      kbdBtn.classList.toggle('active', keyboardEnabled);
+    }
+  }
+
+  function toggleKeyboard() {
+    keyboardEnabled = !keyboardEnabled;
+    applyKeyboardLock();
+    const target = (document.activeElement && (document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'INPUT'))
+      ? document.activeElement
+      : document.getElementById('code-editor');
+
+    if (keyboardEnabled) {
+      if (target) {
+        target.setAttribute('inputmode', 'text');
+        target.inputMode = 'text';
+        target.focus();
+      }
+      if (window.AndroidHost && typeof window.AndroidHost.setKeyboardVisible === 'function') {
+        window.AndroidHost.setKeyboardVisible(true);
+      }
+    } else {
+      if (target && target.id === 'code-editor') {
+        target.setAttribute('inputmode', 'none');
+        target.inputMode = 'none';
+      }
+      if (window.AndroidHost && typeof window.AndroidHost.setKeyboardVisible === 'function') {
+        window.AndroidHost.setKeyboardVisible(false);
+      }
+    }
+  }
 
   function openExternalPreview(url) {
     if (!url || url === 'about:blank') return;
@@ -48,6 +90,10 @@
     };
   }
 
+  function isLandscapePhone() {
+    return window.innerWidth > window.innerHeight && window.innerHeight <= 600;
+  }
+
   function syncLandscapeLayout() {
     const app = document.getElementById('app');
     const mainContent = document.querySelector('.main-content');
@@ -57,7 +103,7 @@
     const statusBar = document.getElementById('status-bar');
     if (!app || !mainContent || !rightPanel || !bottomPanel || !statusBar) return;
 
-    const isLandscape = window.innerWidth > window.innerHeight && window.innerHeight <= 600;
+    const isLandscape = isLandscapePhone();
     let sideCol = document.getElementById('android-landscape-side');
 
     if (isLandscape) {
@@ -78,29 +124,145 @@
     }
   }
 
-  function createRotateButton() {
-    if (document.getElementById('tmg-rotate-btn')) return;
+  function setupTouchResize() {
+    const editorResize = document.getElementById('editor-resize');
+    const bottomResize = document.getElementById('bottom-resize');
+    const editorPanel = document.getElementById('editor-panel');
+    const rightPanel = document.getElementById('right-panel');
+    const bottomPanel = document.getElementById('bottom-panel');
+    const mainContent = document.querySelector('.main-content');
 
-    const btn = document.createElement('button');
-    btn.id = 'tmg-rotate-btn';
-    btn.type = 'button';
-    btn.title = 'Rotate Screen';
-    btn.setAttribute('aria-label', 'Rotate Screen');
-    btn.innerHTML =
+    if (editorResize && editorPanel && rightPanel && mainContent) {
+      let dragging = false;
+      let startX = 0, startY = 0;
+      let startRightH = 0, startSideW = 0;
+
+      editorResize.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        dragging = true;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        startRightH = rightPanel.getBoundingClientRect().height;
+        const sideCol = document.getElementById('android-landscape-side');
+        startSideW = sideCol ? sideCol.getBoundingClientRect().width : rightPanel.getBoundingClientRect().width;
+        e.preventDefault();
+      }, { passive: false });
+
+      window.addEventListener('touchmove', (e) => {
+        if (!dragging || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        if (isLandscapePhone()) {
+          const sideCol = document.getElementById('android-landscape-side');
+          if (sideCol) {
+            const dx = startX - t.clientX;
+            const newW = Math.max(80, Math.min(window.innerWidth - 120, startSideW + dx));
+            sideCol.style.width = newW + 'px';
+            sideCol.style.maxWidth = 'none';
+          }
+        } else {
+          const dy = startY - t.clientY;
+          const maxH = Math.max(40, mainContent.getBoundingClientRect().height - 40);
+          const newH = Math.max(24, Math.min(maxH, startRightH + dy));
+          rightPanel.style.flex = '0 0 ' + newH + 'px';
+          rightPanel.style.height = newH + 'px';
+        }
+        e.preventDefault();
+      }, { passive: false });
+
+      window.addEventListener('touchend', () => { dragging = false; });
+      window.addEventListener('touchcancel', () => { dragging = false; });
+    }
+
+    if (bottomResize && bottomPanel) {
+      let dragging = false;
+      let startY = 0;
+      let startBottomH = 0;
+
+      bottomResize.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        dragging = true;
+        startY = e.touches[0].clientY;
+        startBottomH = bottomPanel.getBoundingClientRect().height;
+        e.preventDefault();
+      }, { passive: false });
+
+      window.addEventListener('touchmove', (e) => {
+        if (!dragging || e.touches.length !== 1) return;
+        const dy = startY - e.touches[0].clientY;
+        const sideCol = document.getElementById('android-landscape-side');
+        if (isLandscapePhone() && sideCol) {
+          const maxH = Math.max(40, sideCol.getBoundingClientRect().height - 40);
+          const newH = Math.max(24, Math.min(maxH, startBottomH + dy));
+          bottomPanel.style.flex = '0 0 ' + newH + 'px';
+          bottomPanel.style.height = newH + 'px';
+        } else {
+          const maxH = Math.max(40, window.innerHeight - 120);
+          const newH = Math.max(24, Math.min(maxH, startBottomH + dy));
+          bottomPanel.style.height = newH + 'px';
+        }
+        e.preventDefault();
+      }, { passive: false });
+
+      window.addEventListener('touchend', () => { dragging = false; });
+      window.addEventListener('touchcancel', () => { dragging = false; });
+    }
+  }
+
+  function setupToolFullscreenObserver() {
+    const docsView = document.getElementById('docs-view');
+    if (!docsView) return;
+
+    const update = () => {
+      const isVisible = docsView.classList.contains('active') || docsView.style.display === 'block' || docsView.style.display === 'flex';
+      const toolFrame = docsView.querySelector('iframe[src*="/tool/"]');
+      const activeTool = !!(isVisible && toolFrame);
+      document.body.classList.toggle('android-tool-fullscreen', activeTool);
+    };
+
+    const obs = new MutationObserver(update);
+    obs.observe(docsView, { attributes: true, childList: true, subtree: true });
+    update();
+  }
+
+  function createFloatingControls() {
+    if (document.getElementById('tmg-fab-group')) return;
+
+    const group = document.createElement('div');
+    group.id = 'tmg-fab-group';
+
+    const kbdBtn = document.createElement('button');
+    kbdBtn.id = 'tmg-kbd-btn';
+    kbdBtn.type = 'button';
+    kbdBtn.title = 'Toggle Keyboard';
+    kbdBtn.setAttribute('aria-label', 'Toggle Keyboard');
+    kbdBtn.innerHTML =
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+      + '<rect x="2" y="4" width="20" height="16" rx="2"/>'
+      + '<path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/>'
+      + '</svg>';
+    kbdBtn.addEventListener('click', toggleKeyboard);
+
+    const rotBtn = document.createElement('button');
+    rotBtn.id = 'tmg-rotate-btn';
+    rotBtn.type = 'button';
+    rotBtn.title = 'Rotate Screen';
+    rotBtn.setAttribute('aria-label', 'Rotate Screen');
+    rotBtn.innerHTML =
       '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
       + '<path d="M21 12a9 9 0 0 1-9 9c-2.5 0-4.8-1-6.4-2.6L3 16"/>'
       + '<path d="M3 21v-5h5"/>'
       + '<path d="M3 12a9 9 0 0 1 9-9c2.5 0 4.8 1 6.4 2.6L21 8"/>'
       + '<path d="M21 3v5h-5"/>'
       + '</svg>';
-
-    btn.addEventListener('click', () => {
+    rotBtn.addEventListener('click', () => {
       if (window.AndroidHost && typeof window.AndroidHost.toggleOrientation === 'function') {
         window.AndroidHost.toggleOrientation();
       }
     });
 
-    document.body.appendChild(btn);
+    group.appendChild(kbdBtn);
+    group.appendChild(rotBtn);
+    document.body.appendChild(group);
   }
 
   function installExportZipMenu() {
@@ -143,8 +305,11 @@
   function init() {
     patchPreviewForAndroid();
     installExportZipMenu();
-    createRotateButton();
+    createFloatingControls();
+    applyKeyboardLock();
     syncLandscapeLayout();
+    setupTouchResize();
+    setupToolFullscreenObserver();
     window.addEventListener('resize', syncLandscapeLayout);
     window.addEventListener('orientationchange', syncLandscapeLayout);
   }
