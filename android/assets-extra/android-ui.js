@@ -458,8 +458,9 @@
   }
 
   const TOOLBAR_CFG_KEY = 'tmg-android-toolbar-config-v1';
-  const DEFAULT_TOOLBAR_ORDER = ['undo', 'redo', 'outdent', 'indent', 'enter', 'delete', 'find', 'kbd', 'rotate'];
+  const DEFAULT_TOOLBAR_ORDER = ['save', 'undo', 'redo', 'outdent', 'indent', 'enter', 'delete', 'find', 'kbd', 'rotate'];
   const TOOLBAR_LABELS = {
+    save: 'Save (Ctrl+S)',
     undo: 'Undo',
     redo: 'Redo',
     outdent: 'Outdent (←)',
@@ -730,6 +731,36 @@
     );
     bindToolButton(findBtn, toggleFindWidget);
 
+    // Save (Ctrl+S) button — works in Editor and inside Pixel / Tile Map / Tile Set tools
+    const saveBtn = makeBtn(
+      'tmg-save-btn',
+      'Save (Ctrl+S)',
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>',
+      true
+    );
+    bindToolButton(saveBtn, () => {
+      if (group.classList.contains('tool-only-mode')) {
+        const docsView = document.getElementById('docs-view');
+        const frame = docsView && docsView.querySelector('iframe[src*="/tool/"]');
+        if (frame && frame.contentDocument) {
+          const doc = frame.contentDocument;
+          const btn = doc.getElementById('btn-save') || doc.getElementById('btnSaveMap') || doc.getElementById('saveSheet');
+          if (btn) {
+            btn.click();
+            return;
+          }
+          doc.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true }));
+          return;
+        }
+      }
+      const saveItem = document.querySelector('#dropdown-file [data-action="save-file"]');
+      if (saveItem) {
+        saveItem.click();
+      } else {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true }));
+      }
+    });
+
     // Customize toolbar button
     const customBtn = makeBtn(
       'tmg-custom-btn',
@@ -739,6 +770,7 @@
     );
 
     const btnMap = {
+      save: saveBtn,
       undo: undoBtn,
       redo: redoBtn,
       outdent: outdentBtn,
