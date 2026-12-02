@@ -27,5 +27,13 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".PreviewActivity"
+            android:label="TMG Preview"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.timeandtimestudio.tmg.preview"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode" />
+
     </application>
 </manifest>

@@ -324,7 +324,9 @@ public final class MainActivity extends Activity {
             if (url == null || url.isEmpty()) return;
             mainHandler.post(() -> {
                 try {
-                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                    Intent intent = new Intent(MainActivity.this, PreviewActivity.class);
+                    intent.setData(Uri.parse(url));
+                    intent.putExtra("preview_url", url);
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     startActivity(intent);
                 } catch (Exception ignored) {}
