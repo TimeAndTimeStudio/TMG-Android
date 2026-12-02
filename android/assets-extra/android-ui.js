@@ -385,6 +385,68 @@
     document.addEventListener('mousedown', dismiss, true);
   }
 
+  function setupAutocompleteCaretPositioner() {
+    const ac = document.getElementById('autocomplete-widget');
+    if (!ac) return;
+    let adjusting = false;
+
+    const reposition = () => {
+      if (adjusting || ac.style.display === 'none') return;
+      const editor = document.getElementById('code-editor');
+      if (!editor) return;
+
+      adjusting = true;
+      try {
+        const rect = editor.getBoundingClientRect();
+        const cs = window.getComputedStyle(editor);
+        const padLeft = parseFloat(cs.paddingLeft) || 0;
+        const padTop = parseFloat(cs.paddingTop) || 0;
+        const lineHeight = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) * 1.5) || 20;
+        const charWidth = (parseFloat(cs.fontSize) || 13) * 0.6;
+
+        const pos = editor.selectionStart || 0;
+        const before = editor.value.slice(0, pos);
+        const lines = before.split('\n');
+        const lineIdx = lines.length - 1;
+        const col = lines[lineIdx].length;
+
+        const caretX = rect.left + padLeft + col * charWidth - editor.scrollLeft;
+        const caretY = rect.top + padTop + lineIdx * lineHeight - editor.scrollTop;
+
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const acWidth = Math.min(ac.offsetWidth || 240, vw - 16);
+
+        let left = caretX;
+        if (left + acWidth > vw - 8) left = vw - acWidth - 8;
+        if (left < 8) left = 8;
+
+        const spaceBelow = vh - (caretY + lineHeight) - 8;
+        const spaceAbove = caretY - 8;
+        let top;
+        let maxH;
+        if (spaceBelow >= 110 || spaceBelow >= spaceAbove) {
+          top = Math.max(4, caretY + lineHeight + 2);
+          maxH = Math.max(72, Math.min(200, spaceBelow));
+        } else {
+          maxH = Math.max(72, Math.min(200, spaceAbove));
+          const actualH = Math.min(ac.scrollHeight || maxH, maxH);
+          top = Math.max(4, caretY - actualH - 2);
+        }
+
+        ac.style.left = Math.round(left) + 'px';
+        ac.style.top = Math.round(top) + 'px';
+        ac.style.maxHeight = Math.round(maxH) + 'px';
+      } finally {
+        adjusting = false;
+      }
+    };
+
+    const obs = new MutationObserver(reposition);
+    obs.observe(ac, { attributes: true, attributeFilter: ['style'], childList: true });
+    window.addEventListener('resize', reposition);
+  }
+
   function init() {
     patchPreviewForAndroid();
     installExportZipMenu();
@@ -392,6 +454,7 @@
     applyKeyboardLock();
     setupGlobalKeyboardGuard();
     setupPopupDismissOnOutsideTap();
+    setupAutocompleteCaretPositioner();
     syncLandscapeLayout();
     setupTouchResize();
     setupToolFullscreenObserver();
