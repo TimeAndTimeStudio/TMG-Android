@@ -106,6 +106,10 @@ public final class ApiRouter {
             serveRawAssetFile(new File(pm.getAssetsDir(), "android-update.js"), res, "text/javascript; charset=utf-8");
             return;
         }
+        if ("/android-ui.js".equals(p)) {
+            serveRawAssetFile(new File(pm.getAssetsDir(), "android-ui.js"), res, "text/javascript; charset=utf-8");
+            return;
+        }
         if ("/api/app-update/check".equals(p) && "GET".equals(m)) {
             res.sendJson(200, checkGitHubReleaseUpdate());
             return;
@@ -928,7 +932,7 @@ public final class ApiRouter {
             );
             html = html.replace(
                     "</body>",
-                    "  <script src=\"android-update.js\"></script>\n</body>"
+                    "  <script src=\"android-ui.js\"></script>\n  <script src=\"android-update.js\"></script>\n</body>"
             );
             data = html.getBytes(StandardCharsets.UTF_8);
         }

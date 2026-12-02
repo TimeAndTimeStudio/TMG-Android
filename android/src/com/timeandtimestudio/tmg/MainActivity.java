@@ -3,6 +3,8 @@ package com.timeandtimestudio.tmg;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -13,6 +15,7 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -56,6 +59,8 @@ public final class MainActivity extends Activity {
         settings.setBuiltInZoomControls(false);
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
+
+        mainWebView.addJavascriptInterface(new AndroidHost(), "AndroidHost");
 
         mainWebView.setWebViewClient(new WebViewClient() {
             @Override
@@ -195,6 +200,24 @@ public final class MainActivity extends Activity {
             return;
         }
         super.onBackPressed();
+    }
+
+    public final class AndroidHost {
+        @JavascriptInterface
+        public boolean isLandscape() {
+            return getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        }
+
+        @JavascriptInterface
+        public void toggleOrientation() {
+            mainHandler.post(() -> {
+                if (isLandscape()) {
+                    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                } else {
+                    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                }
+            });
+        }
     }
 
     @Override

@@ -1,4 +1,4 @@
-/* TMG Studio — Android Mobile & Edge-to-Edge Fullscreen Design */
+/* TMG Studio — Android Mobile & Edge-to-Edge Fullscreen Design (Portrait & Landscape) */
 
 html, body {
   width: 100%;
@@ -72,15 +72,43 @@ html, body {
   padding-right: env(safe-area-inset-right, 0px);
 }
 
+/* Floating Rotate Screen Button (bottom-right corner) */
+#tmg-rotate-btn {
+  position: fixed;
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+  z-index: 5000;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--border-dark, #3c3c3c);
+  background: rgba(37, 37, 38, 0.88);
+  color: var(--accent, #ff8c00);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+#tmg-rotate-btn:active {
+  transform: scale(0.92);
+  background: var(--bg-active, #37373d);
+}
+
 /* Start screen card centered & sized for mobile */
 .start-screen {
-  padding: env(safe-area-inset-top, 16px) max(16px, env(safe-area-inset-right, 16px))
-    env(safe-area-inset-bottom, 16px) max(16px, env(safe-area-inset-left, 16px));
+  padding: max(12px, env(safe-area-inset-top, 12px))
+    max(12px, env(safe-area-inset-right, 12px))
+    max(12px, env(safe-area-inset-bottom, 12px))
+    max(12px, env(safe-area-inset-left, 12px));
 }
 
 .start-card {
   width: min(90vw, 360px) !important;
-  max-width: 90vw !important;
+  max-width: calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 24px) !important;
 }
 
 .start-btn {
@@ -88,8 +116,68 @@ html, body {
   font-size: 15px;
 }
 
-/* Portrait / narrow mobile layout */
-@media (max-width: 900px) {
+/* Modals: NEVER overflow horizontally or vertically on any phone (portrait or landscape) */
+.modal-overlay {
+  padding: max(12px, env(safe-area-inset-top, 12px))
+    max(10px, env(safe-area-inset-right, 10px))
+    max(12px, env(safe-area-inset-bottom, 12px))
+    max(10px, env(safe-area-inset-left, 10px));
+  box-sizing: border-box;
+}
+
+.modal {
+  min-width: 0 !important;
+  width: min(92vw, 460px) !important;
+  max-width: calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 20px) !important;
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  box-sizing: border-box;
+}
+
+.modal-header {
+  flex-shrink: 0;
+  padding: 10px 14px;
+}
+
+.modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none !important;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 14px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.modal-footer {
+  flex-shrink: 0;
+  padding: 10px 14px;
+}
+
+.modal-body .find-input,
+.modal-body .replace-input,
+.modal-body input[type="text"] {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box;
+}
+
+.modal-body .modal-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.modal-btn,
+.find-input,
+.replace-input {
+  min-height: 38px;
+  font-size: 14px;
+}
+
+/* Portrait phone layout */
+@media (orientation: portrait) and (max-width: 900px) {
   .main-content {
     flex-direction: column;
     min-height: 0;
@@ -97,15 +185,15 @@ html, body {
 
   .editor-panel {
     flex: 1 1 56%;
-    min-height: 160px;
+    min-height: 150px;
     width: 100% !important;
   }
 
   .right-panel {
     width: 100% !important;
     min-width: 0 !important;
-    flex: 0 0 36%;
-    min-height: 140px;
+    flex: 0 0 34%;
+    min-height: 130px;
   }
 
   .resize-handle-horizontal {
@@ -119,12 +207,66 @@ html, body {
   }
 
   .bottom-panel {
-    height: 130px;
-    min-height: 90px;
+    height: 110px;
+    min-height: 80px;
+  }
+}
+
+/* Landscape phone layout (compact vertical height, side-by-side Editor + Right Panel) */
+@media (orientation: landscape) and (max-height: 560px) {
+  .menubar {
+    min-height: calc(32px + env(safe-area-inset-top, 0px));
   }
 
+  .menubar-items {
+    min-height: 32px;
+  }
+
+  .menu-item {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .main-content {
+    flex-direction: row;
+    min-height: 0;
+  }
+
+  .editor-panel {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .right-panel {
+    width: 34% !important;
+    min-width: 180px !important;
+    max-width: 340px !important;
+  }
+
+  .bottom-panel {
+    height: 84px;
+    min-height: 64px;
+  }
+
+  .modal {
+    width: min(84vw, 520px) !important;
+  }
+
+  .modal-body {
+    padding: 10px 14px;
+  }
+
+  #tmg-rotate-btn {
+    width: 36px;
+    height: 36px;
+    bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Shared mobile ergonomics */
+@media (max-width: 900px) {
   .panel-header {
-    min-height: 36px;
+    min-height: 34px;
   }
 
   .editor-tabs,
@@ -140,20 +282,6 @@ html, body {
   .line-numbers {
     font-size: 13px;
     line-height: 1.5;
-  }
-
-  .modal {
-    width: 94vw !important;
-    max-width: 94vw !important;
-    max-height: 86dvh;
-    overflow: auto;
-  }
-
-  .modal-btn,
-  .find-input,
-  .replace-input {
-    min-height: 38px;
-    font-size: 14px;
   }
 
   .find-widget {
@@ -174,7 +302,6 @@ html, body {
   }
 }
 
-/* Touch ergonomics */
 @media (pointer: coarse) {
   .explorer-item,
   .dropdown-item,
