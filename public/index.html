@@ -29,6 +29,15 @@
   <script src="/legacy-storage-migration.js"></script><script src="/json-state.js"></script><script src="/tool/shared/app-input.js"></script>
 </head>
 <body>
+  <div id="start-screen" class="start-screen" style="display:flex;">
+    <div class="start-card">
+      <div class="creating-titlebar"><span class="creating-title">TMG</span></div>
+      <div class="start-card-body">
+        <button class="start-btn" id="start-open-project">Open Project</button>
+        <button class="start-btn" id="start-new-project">New Project</button>
+      </div>
+    </div>
+  </div>
   <div id="app" class="app">
     <!-- Menu Bar -->
     <div id="menubar" class="menubar">
@@ -225,14 +234,5 @@
     <script src="signature-help.js"></script>
     <script src="hot-reload.js"></script>
     <script src="spotify.js"></script>
-  <div id="start-screen" class="start-screen" style="display:flex;">
-    <div class="start-card">
-      <div class="creating-titlebar"><span class="creating-title">TMG</span></div>
-      <div class="start-card-body">
-        <button class="start-btn" id="start-open-project">Open Project</button>
-        <button class="start-btn" id="start-new-project">New Project</button>
-      </div>
-    </div>
-  </div>
 </body>
 </html>

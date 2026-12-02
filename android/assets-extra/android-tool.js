@@ -46,9 +46,51 @@
     });
   }
 
+  function initPanelHeightResize() {
+    const panel = document.getElementById('panel');
+    if (!panel || !panel.parentElement || document.getElementById('tmg-panel-resize')) return;
+
+    const handle = document.createElement('div');
+    handle.id = 'tmg-panel-resize';
+    handle.className = 'tmg-tool-resize-handle';
+    panel.parentElement.insertBefore(handle, panel);
+
+    let dragging = false;
+    let startY = 0;
+    let startH = 0;
+
+    handle.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      dragging = true;
+      handle.classList.add('resizing');
+      startY = e.touches[0].clientY;
+      startH = panel.getBoundingClientRect().height;
+      e.preventDefault();
+    }, { passive: false });
+
+    window.addEventListener('touchmove', (e) => {
+      if (!dragging || e.touches.length !== 1) return;
+      const dy = startY - e.touches[0].clientY;
+      const maxH = Math.max(80, window.innerHeight - 140);
+      const newH = Math.max(80, Math.min(maxH, startH + dy));
+      panel.style.maxHeight = 'none';
+      panel.style.height = newH + 'px';
+      panel.style.flex = '0 0 ' + newH + 'px';
+      e.preventDefault();
+    }, { passive: false });
+
+    const stop = () => {
+      dragging = false;
+      handle.classList.remove('resizing');
+    };
+    window.addEventListener('touchend', stop);
+    window.addEventListener('touchcancel', stop);
+  }
+
   function boot() {
     initCollapsibleSections();
     initCollapsiblePixelSize();
+    initPanelHeightResize();
   }
 
   if (document.readyState === 'loading') {

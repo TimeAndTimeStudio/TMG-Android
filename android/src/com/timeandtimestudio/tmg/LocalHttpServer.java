@@ -131,7 +131,7 @@ public final class LocalHttpServer {
         for (int i = 0; i < scanLimit; i++) {
             int candidate = startPort + i;
             try {
-                serverSocket = new ServerSocket(candidate, 64, loopback);
+                serverSocket = new ServerSocket(candidate, 256, loopback);
                 port = candidate;
                 running = true;
                 Thread acceptThread = new Thread(this::acceptLoop, "tmg-http-accept");

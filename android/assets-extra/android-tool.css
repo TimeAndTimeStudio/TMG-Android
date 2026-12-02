@@ -137,15 +137,65 @@ canvas {
   transform: rotate(-90deg);
 }
 
-/* Pixel Editor: compact Color wheel to fit mobile panel cleanly */
+/* Pixel Editor: Color group */
 #color-group {
   width: 100%;
   box-sizing: border-box;
 }
 
-#color-wheel {
-  max-width: min(156px, 100%) !important;
-  height: auto !important;
-  display: block;
-  margin: 0 auto;
+/* Pixel Editor: Size controls fit cleanly with no X scrollbar */
+#tools {
+  overflow-x: hidden !important;
+}
+
+.tmg-size-group {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  overflow-x: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 2px 4px !important;
+}
+
+#brush-size-slider {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+}
+
+#brush-size-number {
+  width: 100% !important;
+  max-width: 56px !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  text-align: center;
+}
+
+/* Touch-draggable height resize handle for tool panels in portrait */
+.tmg-tool-resize-handle {
+  display: none;
+  width: 100%;
+  height: 8px;
+  flex-shrink: 0;
+  background: var(--border-dark, #3c3c3c);
+  touch-action: none;
+  cursor: row-resize;
+  transition: background 0.12s ease;
+}
+
+.tmg-tool-resize-handle:hover,
+.tmg-tool-resize-handle:active,
+.tmg-tool-resize-handle.resizing {
+  background: var(--accent, #ff8c00) !important;
+}
+
+@media (orientation: portrait) and (max-width: 700px) {
+  .tmg-tool-resize-handle {
+    display: block;
+  }
 }
