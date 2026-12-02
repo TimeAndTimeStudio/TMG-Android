@@ -118,6 +118,18 @@ public final class MainActivity extends Activity {
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
         ));
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            int topInset = 0;
+            boolean isPortrait = getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
+            if (isPortrait && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                android.view.DisplayCutout cutout = insets.getDisplayCutout();
+                if (cutout != null) {
+                    topInset = cutout.getSafeInsetTop();
+                }
+            }
+            v.setPadding(0, topInset, 0, 0);
+            return insets;
+        });
         setContentView(root);
         enableEdgeToEdgeFullscreen();
         requestStorageAccessIfNeeded();

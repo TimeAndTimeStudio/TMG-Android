@@ -189,14 +189,14 @@
           const sideCol = document.getElementById('android-landscape-side');
           if (sideCol) {
             const dx = startX - t.clientX;
-            const newW = Math.max(80, Math.min(window.innerWidth - 120, startSideW + dx));
+            const newW = Math.max(140, Math.min(window.innerWidth - 160, startSideW + dx));
             sideCol.style.width = newW + 'px';
             sideCol.style.maxWidth = 'none';
           }
         } else {
           const dy = startY - t.clientY;
-          const maxH = Math.max(40, mainContent.getBoundingClientRect().height - 40);
-          const newH = Math.max(24, Math.min(maxH, startRightH + dy));
+          const maxH = Math.max(60, mainContent.getBoundingClientRect().height - 64);
+          const newH = Math.max(60, Math.min(maxH, startRightH + dy));
           rightPanel.style.flex = '0 0 ' + newH + 'px';
           rightPanel.style.height = newH + 'px';
         }
@@ -226,13 +226,13 @@
         const dy = startY - e.touches[0].clientY;
         const sideCol = document.getElementById('android-landscape-side');
         if (isLandscapePhone() && sideCol) {
-          const maxH = Math.max(40, sideCol.getBoundingClientRect().height - 40);
-          const newH = Math.max(24, Math.min(maxH, startBottomH + dy));
+          const maxH = Math.max(56, sideCol.getBoundingClientRect().height - 56);
+          const newH = Math.max(56, Math.min(maxH, startBottomH + dy));
           bottomPanel.style.flex = '0 0 ' + newH + 'px';
           bottomPanel.style.height = newH + 'px';
         } else {
-          const maxH = Math.max(40, window.innerHeight - 120);
-          const newH = Math.max(24, Math.min(maxH, startBottomH + dy));
+          const maxH = Math.max(60, window.innerHeight - 180);
+          const newH = Math.max(60, Math.min(maxH, startBottomH + dy));
           bottomPanel.style.height = newH + 'px';
         }
         e.preventDefault();

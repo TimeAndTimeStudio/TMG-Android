@@ -362,7 +362,8 @@ function initMenu() {
   };
 
   menuItems.forEach(item => {
-    item.addEventListener('mouseenter', () => {
+    item.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'touch') return;
       cancelMenuClose();
       const menuName = item.dataset.menu;
       if (menuName !== activeMenu) {
@@ -370,10 +371,15 @@ function initMenu() {
       }
     });
 
-    // Hover-only menus: clicking a top bar menu title does nothing
-    // (dropdown items inside keep working normally)
     item.addEventListener('click', (e) => {
       e.stopPropagation();
+      cancelMenuClose();
+      const menuName = item.dataset.menu;
+      if (menuName === activeMenu) {
+        closeAllMenus();
+      } else {
+        toggleMenu(menuName);
+      }
     });
   });
 
