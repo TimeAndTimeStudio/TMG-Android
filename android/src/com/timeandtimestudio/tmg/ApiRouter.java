@@ -20,6 +20,8 @@ import java.security.MessageDigest;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 public final class ApiRouter {
     private static final class ProcessInfo {
@@ -282,6 +284,14 @@ public final class ApiRouter {
             JSONObject obj = new JSONObject();
             obj.put("closed", true);
             res.sendJson(200, obj);
+            return;
+        }
+
+        if ("/api/project/export-zip".equals(p) && "GET".equals(m)) {
+            String root = requireProject(req.queryParams.get("project"));
+            File projectDir = new File(root);
+            byte[] zipBytes = zipProjectDir(projectDir);
+            res.sendBytes(200, "application/zip", zipBytes, "no-store");
             return;
         }
 
@@ -1003,6 +1013,31 @@ public final class ApiRouter {
             if (va != vb) return Integer.compare(va, vb);
         }
         return 0;
+    }
+
+    private static byte[] zipProjectDir(File projectDir) throws IOException {
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        try (ZipOutputStream zos = new ZipOutputStream(baos)) {
+            addDirToZip(projectDir, projectDir, zos);
+        }
+        return baos.toByteArray();
+    }
+
+    private static void addDirToZip(File root, File dir, ZipOutputStream zos) throws IOException {
+        File[] files = dir.listFiles();
+        if (files == null) return;
+        for (File f : files) {
+            String name = f.getName();
+            if (".git".equals(name) || "node_modules".equals(name)) continue;
+            String rel = root.toPath().relativize(f.toPath()).toString().replace('\\', '/');
+            if (f.isDirectory()) {
+                addDirToZip(root, f, zos);
+            } else if (f.isFile()) {
+                zos.putNextEntry(new ZipEntry(rel));
+                zos.write(ProjectManager.readBytes(f));
+                zos.closeEntry();
+            }
+        }
     }
 
     private void serveRawAssetFile(File f, HttpResponse res, String mime) throws IOException {

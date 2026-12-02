@@ -25,11 +25,16 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 1001;
+    private static final int EXPORT_ZIP_REQUEST = 1002;
 
     private final ExecutorService bootExecutor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -38,6 +43,8 @@ public final class MainActivity extends Activity {
     private LocalHttpServer httpServer;
     private JsEngineBridge jsBridge;
     private ValueCallback<Uri[]> filePathCallback;
+    private String pendingExportUrl;
+    private String pendingExportName;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -189,6 +196,36 @@ public final class MainActivity extends Activity {
             }
             return;
         }
+        if (requestCode == EXPORT_ZIP_REQUEST) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null && pendingExportUrl != null) {
+                Uri targetUri = data.getData();
+                String exportUrl = pendingExportUrl;
+                String exportName = pendingExportName != null ? pendingExportName : "project.zip";
+                bootExecutor.execute(() -> {
+                    try {
+                        HttpURLConnection conn = (HttpURLConnection) new URL(exportUrl).openConnection();
+                        conn.setConnectTimeout(10000);
+                        conn.setReadTimeout(60000);
+                        if (conn.getResponseCode() != 200) {
+                            throw new RuntimeException("HTTP " + conn.getResponseCode());
+                        }
+                        try (InputStream in = conn.getInputStream();
+                             OutputStream out = getContentResolver().openOutputStream(targetUri)) {
+                            if (out == null) throw new RuntimeException("Cannot open output file");
+                            byte[] buf = new byte[16384];
+                            int n;
+                            while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+                        }
+                        mainHandler.post(() -> Toast.makeText(MainActivity.this, "Exported " + exportName, Toast.LENGTH_SHORT).show());
+                    } catch (Exception e) {
+                        mainHandler.post(() -> Toast.makeText(MainActivity.this, "Export failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                    }
+                });
+            }
+            pendingExportUrl = null;
+            pendingExportName = null;
+            return;
+        }
         super.onActivityResult(requestCode, resultCode, data);
     }
 
@@ -228,6 +265,24 @@ public final class MainActivity extends Activity {
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     startActivity(intent);
                 } catch (Exception ignored) {}
+            });
+        }
+
+        @JavascriptInterface
+        public void exportProjectZip(String url, String filename) {
+            if (url == null || url.isEmpty()) return;
+            mainHandler.post(() -> {
+                pendingExportUrl = url;
+                pendingExportName = (filename != null && !filename.isEmpty()) ? filename : "project.zip";
+                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("application/zip");
+                intent.putExtra(Intent.EXTRA_TITLE, pendingExportName);
+                try {
+                    startActivityForResult(intent, EXPORT_ZIP_REQUEST);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Cannot open file saver: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
             });
         }
     }

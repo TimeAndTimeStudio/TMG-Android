@@ -103,8 +103,46 @@
     document.body.appendChild(btn);
   }
 
+  function installExportZipMenu() {
+    const fileMenu = document.getElementById('dropdown-file');
+    if (!fileMenu || document.getElementById('tmg-export-zip-btn')) return;
+
+    const item = document.createElement('div');
+    item.id = 'tmg-export-zip-btn';
+    item.className = 'dropdown-item';
+    item.textContent = 'Export .zip';
+    item.addEventListener('click', () => {
+      fileMenu.style.display = 'none';
+      const project = window.currentProjectPath;
+      if (!project) {
+        if (typeof window.showErrorOverlay === 'function') {
+          window.showErrorOverlay('Export .zip', 'Open a project first.');
+        }
+        return;
+      }
+      const projName = (project.split(/[\\/]/).filter(Boolean).pop() || 'project') + '.zip';
+      const url = new URL('/api/project/export-zip?project=' + encodeURIComponent(project), window.location.origin).href;
+      if (window.AndroidHost && typeof window.AndroidHost.exportProjectZip === 'function') {
+        window.AndroidHost.exportProjectZip(url, projName);
+      } else {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = projName;
+        a.click();
+      }
+    });
+
+    const closeItem = fileMenu.querySelector('[data-action="close-project"]');
+    if (closeItem) {
+      fileMenu.insertBefore(item, closeItem);
+    } else {
+      fileMenu.appendChild(item);
+    }
+  }
+
   function init() {
     patchPreviewForAndroid();
+    installExportZipMenu();
     createRotateButton();
     syncLandscapeLayout();
     window.addEventListener('resize', syncLandscapeLayout);
