@@ -217,12 +217,13 @@ public final class MainActivity extends Activity {
             httpServer = new LocalHttpServer(router);
             int port = httpServer.start(8652, 20);
 
-            String baseUrl = "http://127.0.0.1:" + port;
-            jsBridge.init(this, baseUrl + "/__engine_host.html");
+            String engineUrl = "http://127.0.0.1:" + port + "/__engine_host.html";
+            String appUrl = "http://localhost:" + port + "/";
+            jsBridge.init(this, engineUrl);
 
             mainHandler.post(() -> {
                 if (mainWebView != null) {
-                    mainWebView.loadUrl(baseUrl + "/");
+                    mainWebView.loadUrl(appUrl);
                 }
             });
         } catch (Exception e) {
@@ -316,6 +317,18 @@ public final class MainActivity extends Activity {
                 } else {
                     imm.hideSoftInputFromWindow(mainWebView.getWindowToken(), 0);
                 }
+            });
+        }
+
+        @JavascriptInterface
+        public void openExternalBrowser(String url) {
+            if (url == null || url.isEmpty()) return;
+            mainHandler.post(() -> {
+                try {
+                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(intent);
+                } catch (Exception ignored) {}
             });
         }
 

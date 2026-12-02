@@ -338,6 +338,128 @@
     editor.focus();
   }
 
+  function deleteEditorChar() {
+    const editor = document.getElementById('code-editor');
+    if (!editor) return;
+    const start = editor.selectionStart != null ? editor.selectionStart : editor.value.length;
+    const end = editor.selectionEnd != null ? editor.selectionEnd : start;
+    if (end > start) {
+      editor.value = editor.value.slice(0, start) + editor.value.slice(end);
+      editor.selectionStart = editor.selectionEnd = start;
+    } else if (start > 0) {
+      editor.value = editor.value.slice(0, start - 1) + editor.value.slice(start);
+      editor.selectionStart = editor.selectionEnd = start - 1;
+    } else {
+      return;
+    }
+    editor.dispatchEvent(new Event('input', { bubbles: true }));
+    editor.focus();
+  }
+
+  function toggleFindWidget() {
+    const fw = document.getElementById('find-widget');
+    if (fw && fw.style.display !== 'none') {
+      const closeBtn = document.getElementById('find-close');
+      if (closeBtn) closeBtn.click();
+      else fw.style.display = 'none';
+      return;
+    }
+    const findAction = document.querySelector('[data-action="find"]');
+    if (findAction) {
+      findAction.click();
+    } else if (fw) {
+      fw.style.display = 'flex';
+    }
+    const fi = document.getElementById('find-input');
+    if (fi) fi.focus();
+  }
+
+  function bindHoldButton(btn, fn) {
+    let sx = 0, sy = 0, moved = false;
+    let holdTimer = null, repeatTimer = null;
+    const stopTimers = () => {
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+      if (repeatTimer) { clearInterval(repeatTimer); repeatTimer = null; }
+    };
+    btn.addEventListener('mousedown', (e) => e.preventDefault());
+    btn.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+      moved = false;
+      stopTimers();
+      holdTimer = setTimeout(() => {
+        if (moved) return;
+        fn();
+        repeatTimer = setInterval(() => {
+          if (moved) { stopTimers(); return; }
+          fn();
+        }, 55);
+      }, 350);
+    }, { passive: true });
+    btn.addEventListener('touchmove', (e) => {
+      if (e.touches.length !== 1) return;
+      if (Math.abs(e.touches[0].clientX - sx) > 8 || Math.abs(e.touches[0].clientY - sy) > 8) {
+        moved = true;
+        stopTimers();
+      }
+    }, { passive: true });
+    btn.addEventListener('touchend', (e) => {
+      const wasRepeating = !!repeatTimer;
+      stopTimers();
+      if (!moved && !wasRepeating) {
+        e.preventDefault();
+        fn();
+      }
+    }, { passive: false });
+    btn.addEventListener('touchcancel', stopTimers);
+    btn.addEventListener('click', (e) => {
+      if (e.detail !== 0) fn();
+    });
+  }
+
+  const TOOLBAR_CFG_KEY = 'tmg-android-toolbar-config-v1';
+  const DEFAULT_TOOLBAR_ORDER = ['undo', 'redo', 'outdent', 'indent', 'enter', 'delete', 'find', 'kbd', 'rotate'];
+  const TOOLBAR_LABELS = {
+    undo: 'Undo',
+    redo: 'Redo',
+    outdent: 'Outdent (←)',
+    indent: 'Indent (→)',
+    enter: 'Enter (↵)',
+    delete: 'Delete (⌫)',
+    find: 'Find (Ctrl+F)',
+    kbd: 'Keyboard',
+    rotate: 'Rotate Screen'
+  };
+
+  function loadToolbarConfig() {
+    const def = {
+      order: DEFAULT_TOOLBAR_ORDER.slice(),
+      hidden: [],
+      size: 32,
+      opacity: 0.94
+    };
+    try {
+      const raw = localStorage.getItem(TOOLBAR_CFG_KEY);
+      if (!raw) return def;
+      const parsed = JSON.parse(raw);
+      const order = Array.isArray(parsed.order) ? parsed.order.filter(id => DEFAULT_TOOLBAR_ORDER.includes(id)) : [];
+      for (const id of DEFAULT_TOOLBAR_ORDER) if (!order.includes(id)) order.push(id);
+      return {
+        order,
+        hidden: Array.isArray(parsed.hidden) ? parsed.hidden : [],
+        size: [28, 32, 40].includes(parsed.size) ? parsed.size : 32,
+        opacity: (typeof parsed.opacity === 'number' && parsed.opacity >= 0.4 && parsed.opacity <= 1) ? parsed.opacity : 0.94
+      };
+    } catch (e) {
+      return def;
+    }
+  }
+
+  function saveToolbarConfig(cfg) {
+    try { localStorage.setItem(TOOLBAR_CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
+  }
+
   function bindToolButton(btn, fn) {
     let sx = 0, sy = 0, moved = false;
     btn.addEventListener('mousedown', (e) => e.preventDefault());
@@ -526,17 +648,187 @@
       }
     });
 
-    scrollBox.appendChild(undoBtn);
-    scrollBox.appendChild(redoBtn);
-    scrollBox.appendChild(outdentBtn);
-    scrollBox.appendChild(indentBtn);
-    scrollBox.appendChild(enterBtn);
-    scrollBox.appendChild(kbdBtn);
-    scrollBox.appendChild(rotBtn);
+    // Delete (Backspace with hold-to-repeat)
+    const deleteBtn = makeBtn(
+      'tmg-delete-btn',
+      'Delete',
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>',
+      true
+    );
+    bindHoldButton(deleteBtn, deleteEditorChar);
+
+    // Find (Ctrl+F)
+    const findBtn = makeBtn(
+      'tmg-find-btn',
+      'Find (Ctrl+F)',
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+      true
+    );
+    bindToolButton(findBtn, toggleFindWidget);
+
+    // Customize toolbar button
+    const customBtn = makeBtn(
+      'tmg-custom-btn',
+      'Customize Toolbar',
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+      true
+    );
+
+    const btnMap = {
+      undo: undoBtn,
+      redo: redoBtn,
+      outdent: outdentBtn,
+      indent: indentBtn,
+      enter: enterBtn,
+      delete: deleteBtn,
+      find: findBtn,
+      kbd: kbdBtn,
+      rotate: rotBtn
+    };
+
+    const applyToolbarConfig = (cfg) => {
+      scrollBox.innerHTML = '';
+      for (const id of cfg.order) {
+        const b = btnMap[id];
+        if (!b) continue;
+        b.style.display = cfg.hidden.includes(id) ? 'none' : 'flex';
+        b.style.width = cfg.size + 'px';
+        b.style.height = (cfg.size - 2) + 'px';
+        scrollBox.appendChild(b);
+      }
+      customBtn.style.width = cfg.size + 'px';
+      customBtn.style.height = (cfg.size - 2) + 'px';
+      scrollBox.appendChild(customBtn);
+      group.style.opacity = String(cfg.opacity);
+    };
+
+    const openCustomModal = () => {
+      const existing = document.getElementById('tmg-custom-toolbar-modal');
+      if (existing) { existing.remove(); return; }
+      let cfg = loadToolbarConfig();
+
+      const overlay = document.createElement('div');
+      overlay.id = 'tmg-custom-toolbar-modal';
+      overlay.className = 'modal-overlay solid';
+      overlay.innerHTML =
+        '<div class="modal tmg-custom-modal">'
+        + '<div class="modal-header"><span class="modal-title">Customize Toolbar</span><button class="modal-close">&times;</button></div>'
+        + '<div class="modal-body" id="tmg-custom-body"></div>'
+        + '<div class="modal-footer">'
+        + '<button class="modal-btn" id="tmg-custom-reset">Reset Default</button>'
+        + '<button class="modal-btn primary" id="tmg-custom-done">Done</button>'
+        + '</div></div>';
+      document.body.appendChild(overlay);
+
+      const renderBody = () => {
+        const body = overlay.querySelector('#tmg-custom-body');
+        let html = '<div class="tmg-custom-section-title">Button Size</div><div class="tmg-custom-size-row">';
+        for (const [label, sz] of [['Small', 28], ['Medium', 32], ['Large', 40]]) {
+          html += '<button type="button" class="tmg-size-opt' + (cfg.size === sz ? ' active' : '') + '" data-size="' + sz + '">' + label + '</button>';
+        }
+        html += '</div><div class="tmg-custom-section-title">Opacity: <span id="tmg-op-val">' + Math.round(cfg.opacity * 100) + '%</span></div>'
+          + '<input type="range" id="tmg-op-range" class="tmg-custom-range" min="40" max="100" value="' + Math.round(cfg.opacity * 100) + '">'
+          + '<div class="tmg-custom-section-title">Buttons &amp; Order</div><div class="tmg-custom-list">';
+        cfg.order.forEach((id, idx) => {
+          const shown = !cfg.hidden.includes(id);
+          html += '<div class="tmg-custom-row">'
+            + '<button type="button" class="tmg-toggle-btn' + (shown ? ' on' : '') + '" data-toggle="' + id + '">' + (shown ? 'ON' : 'OFF') + '</button>'
+            + '<span class="tmg-custom-name">' + (TOOLBAR_LABELS[id] || id) + '</span>'
+            + '<button type="button" class="tmg-ord-btn" data-up="' + idx + '">&#9650;</button>'
+            + '<button type="button" class="tmg-ord-btn" data-down="' + idx + '">&#9660;</button>'
+            + '</div>';
+        });
+        html += '</div>';
+        body.innerHTML = html;
+
+        body.querySelectorAll('[data-size]').forEach(el => {
+          el.addEventListener('click', () => {
+            cfg.size = parseInt(el.getAttribute('data-size'), 10);
+            saveToolbarConfig(cfg);
+            applyToolbarConfig(cfg);
+            renderBody();
+          });
+        });
+        const range = body.querySelector('#tmg-op-range');
+        if (range) {
+          range.addEventListener('input', () => {
+            cfg.opacity = parseInt(range.value, 10) / 100;
+            const lbl = body.querySelector('#tmg-op-val');
+            if (lbl) lbl.textContent = range.value + '%';
+            saveToolbarConfig(cfg);
+            applyToolbarConfig(cfg);
+          });
+        }
+        body.querySelectorAll('[data-toggle]').forEach(el => {
+          el.addEventListener('click', () => {
+            const id = el.getAttribute('data-toggle');
+            if (cfg.hidden.includes(id)) cfg.hidden = cfg.hidden.filter(x => x !== id);
+            else cfg.hidden.push(id);
+            saveToolbarConfig(cfg);
+            applyToolbarConfig(cfg);
+            renderBody();
+          });
+        });
+        body.querySelectorAll('[data-up]').forEach(el => {
+          el.addEventListener('click', () => {
+            const i = parseInt(el.getAttribute('data-up'), 10);
+            if (i > 0) {
+              [cfg.order[i - 1], cfg.order[i]] = [cfg.order[i], cfg.order[i - 1]];
+              saveToolbarConfig(cfg);
+              applyToolbarConfig(cfg);
+              renderBody();
+            }
+          });
+        });
+        body.querySelectorAll('[data-down]').forEach(el => {
+          el.addEventListener('click', () => {
+            const i = parseInt(el.getAttribute('data-down'), 10);
+            if (i < cfg.order.length - 1) {
+              [cfg.order[i + 1], cfg.order[i]] = [cfg.order[i], cfg.order[i + 1]];
+              saveToolbarConfig(cfg);
+              applyToolbarConfig(cfg);
+              renderBody();
+            }
+          });
+        });
+      };
+
+      renderBody();
+      const close = () => overlay.remove();
+      overlay.querySelector('.modal-close').addEventListener('click', close);
+      overlay.querySelector('#tmg-custom-done').addEventListener('click', close);
+      overlay.querySelector('#tmg-custom-reset').addEventListener('click', () => {
+        cfg = { order: DEFAULT_TOOLBAR_ORDER.slice(), hidden: [], size: 32, opacity: 0.94 };
+        saveToolbarConfig(cfg);
+        applyToolbarConfig(cfg);
+        group.style.left = '';
+        group.style.top = '';
+        group.style.right = '8px';
+        group.style.bottom = '28px';
+        renderBody();
+      });
+    };
+
+    bindToolButton(customBtn, openCustomModal);
+    applyToolbarConfig(loadToolbarConfig());
 
     group.appendChild(dragHandle);
     group.appendChild(scrollBox);
     document.body.appendChild(group);
+  }
+
+  function patchSpotifyWindowOpen() {
+    const origOpen = window.open.bind(window);
+    window.open = function (url, target, features) {
+      if (typeof url === 'string' && (url.includes('spotify-login.html') || url.includes('accounts.spotify.com'))) {
+        const fullUrl = new URL(url, window.location.origin).href;
+        if (window.AndroidHost && typeof window.AndroidHost.openExternalBrowser === 'function') {
+          window.AndroidHost.openExternalBrowser(fullUrl);
+          return { closed: false, focus() {}, close() {} };
+        }
+      }
+      return origOpen(url, target, features);
+    };
   }
 
   function setupCustomSelectionMenu() {
@@ -754,6 +1046,7 @@
   }
 
   function init() {
+    patchSpotifyWindowOpen();
     patchPreviewForAndroid();
     installExportZipMenu();
     createFloatingControls();

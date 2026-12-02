@@ -216,6 +216,101 @@ html, body {
   color: #1e1e1e;
 }
 
+/* Custom Toolbar Modal (TMG Sharp-Square Dark/Orange Theme) */
+.tmg-custom-modal {
+  border: 1px solid #ff8c00 !important;
+  border-radius: 0 !important;
+  background: #1e1e1e !important;
+}
+
+.tmg-custom-section-title {
+  font-size: 12px;
+  color: #ff8c00;
+  margin: 10px 0 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.tmg-custom-size-row {
+  display: flex;
+  gap: 6px;
+}
+
+.tmg-size-opt {
+  flex: 1;
+  padding: 6px 8px;
+  background: #252526;
+  color: #d4d4d4;
+  border: 1px solid #3c3c3c;
+  border-radius: 0;
+  font-family: 'Kanit', sans-serif;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tmg-size-opt.active {
+  background: #ff8c00;
+  color: #1e1e1e;
+  border-color: #ff8c00;
+  font-weight: 600;
+}
+
+.tmg-custom-range {
+  width: 100%;
+  accent-color: #ff8c00;
+}
+
+.tmg-custom-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tmg-custom-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  background: #252526;
+  border: 1px solid #3c3c3c;
+}
+
+.tmg-custom-name {
+  flex: 1;
+  font-size: 13px;
+  color: #d4d4d4;
+}
+
+.tmg-toggle-btn {
+  min-width: 42px;
+  padding: 3px 6px;
+  background: #333333;
+  color: #969696;
+  border: 1px solid #3c3c3c;
+  border-radius: 0;
+  font-family: 'Kanit', sans-serif;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.tmg-toggle-btn.on {
+  background: #ff8c00;
+  color: #1e1e1e;
+  border-color: #ff8c00;
+  font-weight: 700;
+}
+
+.tmg-ord-btn {
+  width: 28px;
+  height: 26px;
+  background: #1e1e1e;
+  color: #ff8c00;
+  border: 1px solid #3c3c3c;
+  border-radius: 0;
+  font-size: 11px;
+  cursor: pointer;
+}
+
 #tmg-kbd-btn.active {
   background: var(--accent, #ff8c00);
   color: #1e1e1e;
