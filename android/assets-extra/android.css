@@ -365,6 +365,13 @@ body.android-tool-fullscreen #editor-panel {
 .resize-handle {
   touch-action: none;
   background: var(--border-dark, #3c3c3c);
+  transition: background 0.12s ease;
+}
+
+.resize-handle:hover,
+.resize-handle:active,
+.resize-handle.resizing {
+  background: var(--accent, #ff8c00) !important;
 }
 
 /* Start screen card centered & sized for mobile */

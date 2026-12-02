@@ -173,6 +173,7 @@
       editorResize.addEventListener('touchstart', (e) => {
         if (e.touches.length !== 1) return;
         dragging = true;
+        editorResize.classList.add('resizing');
         startX = e.touches[0].clientX;
         startY = e.touches[0].clientY;
         startRightH = rightPanel.getBoundingClientRect().height;
@@ -202,8 +203,8 @@
         e.preventDefault();
       }, { passive: false });
 
-      window.addEventListener('touchend', () => { dragging = false; });
-      window.addEventListener('touchcancel', () => { dragging = false; });
+      window.addEventListener('touchend', () => { dragging = false; editorResize.classList.remove('resizing'); });
+      window.addEventListener('touchcancel', () => { dragging = false; editorResize.classList.remove('resizing'); });
     }
 
     if (bottomResize && bottomPanel) {
@@ -214,6 +215,7 @@
       bottomResize.addEventListener('touchstart', (e) => {
         if (e.touches.length !== 1) return;
         dragging = true;
+        bottomResize.classList.add('resizing');
         startY = e.touches[0].clientY;
         startBottomH = bottomPanel.getBoundingClientRect().height;
         e.preventDefault();
@@ -236,8 +238,8 @@
         e.preventDefault();
       }, { passive: false });
 
-      window.addEventListener('touchend', () => { dragging = false; });
-      window.addEventListener('touchcancel', () => { dragging = false; });
+      window.addEventListener('touchend', () => { dragging = false; bottomResize.classList.remove('resizing'); });
+      window.addEventListener('touchcancel', () => { dragging = false; bottomResize.classList.remove('resizing'); });
     }
   }
 
