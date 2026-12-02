@@ -257,11 +257,38 @@
     update();
   }
 
+  function insertEditorTab() {
+    const editor = document.getElementById('code-editor');
+    if (!editor) return;
+    const start = editor.selectionStart != null ? editor.selectionStart : editor.value.length;
+    const end = editor.selectionEnd != null ? editor.selectionEnd : start;
+    const indent = '  ';
+    editor.value = editor.value.slice(0, start) + indent + editor.value.slice(end);
+    editor.selectionStart = editor.selectionEnd = start + indent.length;
+    editor.dispatchEvent(new Event('input', { bubbles: true }));
+    editor.focus();
+  }
+
   function createFloatingControls() {
     if (document.getElementById('tmg-fab-group')) return;
 
     const group = document.createElement('div');
     group.id = 'tmg-fab-group';
+
+    const tabBtn = document.createElement('button');
+    tabBtn.id = 'tmg-tab-btn';
+    tabBtn.type = 'button';
+    tabBtn.title = 'Insert Tab (2 spaces)';
+    tabBtn.setAttribute('aria-label', 'Tab');
+    tabBtn.textContent = 'TAB';
+    tabBtn.addEventListener('mousedown', (e) => e.preventDefault());
+    tabBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      insertEditorTab();
+    }, { passive: false });
+    tabBtn.addEventListener('click', (e) => {
+      if (e.detail !== 0) insertEditorTab();
+    });
 
     const kbdBtn = document.createElement('button');
     kbdBtn.id = 'tmg-kbd-btn';
@@ -293,6 +320,7 @@
       }
     });
 
+    group.appendChild(tabBtn);
     group.appendChild(kbdBtn);
     group.appendChild(rotBtn);
     document.body.appendChild(group);
