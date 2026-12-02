@@ -504,33 +504,6 @@
     );
     bindToolButton(enterBtn, insertEditorEnter);
 
-    // Custom crop / select line (tap again for select all)
-    const selectBtn = makeBtn(
-      'tmg-select-btn',
-      'Select Line / All',
-      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>',
-      true
-    );
-    bindToolButton(selectBtn, selectCurrentLineOrExpand);
-
-    // Copy selected text
-    const copyBtn = makeBtn(
-      'tmg-copy-btn',
-      'Copy Selection',
-      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
-      true
-    );
-    bindToolButton(copyBtn, () => {
-      const ed = document.getElementById('code-editor');
-      if (!ed) return;
-      const txt = ed.value.slice(ed.selectionStart || 0, ed.selectionEnd || 0);
-      if (txt && navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(txt).catch(() => {});
-      } else {
-        document.execCommand('copy');
-      }
-    });
-
     // Keyboard toggle
     const kbdBtn = makeBtn(
       'tmg-kbd-btn',
@@ -558,14 +531,105 @@
     scrollBox.appendChild(outdentBtn);
     scrollBox.appendChild(indentBtn);
     scrollBox.appendChild(enterBtn);
-    scrollBox.appendChild(selectBtn);
-    scrollBox.appendChild(copyBtn);
     scrollBox.appendChild(kbdBtn);
     scrollBox.appendChild(rotBtn);
 
     group.appendChild(dragHandle);
     group.appendChild(scrollBox);
     document.body.appendChild(group);
+  }
+
+  function setupCustomSelectionMenu() {
+    if (document.getElementById('tmg-sel-bar')) return;
+    const bar = document.createElement('div');
+    bar.id = 'tmg-sel-bar';
+    bar.style.display = 'none';
+
+    const addAction = (label, fn) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tmg-sel-btn';
+      b.textContent = label;
+      bindToolButton(b, fn);
+      bar.appendChild(b);
+    };
+
+    const getEditor = () => document.getElementById('code-editor');
+
+    addAction('Copy', () => {
+      const ed = getEditor();
+      if (!ed) return;
+      const txt = ed.value.slice(ed.selectionStart || 0, ed.selectionEnd || 0);
+      if (txt && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).catch(() => document.execCommand('copy'));
+      } else {
+        document.execCommand('copy');
+      }
+      bar.style.display = 'none';
+    });
+
+    addAction('Cut', () => {
+      const ed = getEditor();
+      if (!ed) return;
+      const s = ed.selectionStart || 0;
+      const e = ed.selectionEnd || 0;
+      const txt = ed.value.slice(s, e);
+      if (txt) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).catch(() => {});
+        }
+        ed.value = ed.value.slice(0, s) + ed.value.slice(e);
+        ed.selectionStart = ed.selectionEnd = s;
+        ed.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      bar.style.display = 'none';
+    });
+
+    addAction('Paste', () => {
+      const ed = getEditor();
+      if (!ed) return;
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        navigator.clipboard.readText().then((txt) => {
+          if (txt) insertEditorText(txt);
+        }).catch(() => document.execCommand('paste'));
+      } else {
+        document.execCommand('paste');
+      }
+      bar.style.display = 'none';
+    });
+
+    addAction('All', () => {
+      const ed = getEditor();
+      if (!ed) return;
+      ed.selectionStart = 0;
+      ed.selectionEnd = ed.value.length;
+      ed.focus();
+    });
+
+    document.body.appendChild(bar);
+
+    const updateBar = () => {
+      const ed = getEditor();
+      if (!ed || document.activeElement !== ed) {
+        bar.style.display = 'none';
+        return;
+      }
+      const s = ed.selectionStart || 0;
+      const e = ed.selectionEnd || 0;
+      if (e <= s) {
+        bar.style.display = 'none';
+        return;
+      }
+      const rect = ed.getBoundingClientRect();
+      const top = Math.max(36, rect.top + 6);
+      const left = Math.max(8, Math.min(window.innerWidth - 220, rect.left + 12));
+      bar.style.top = Math.round(top) + 'px';
+      bar.style.left = Math.round(left) + 'px';
+      bar.style.display = 'flex';
+    };
+
+    document.addEventListener('selectionchange', updateBar);
+    document.addEventListener('touchend', () => setTimeout(updateBar, 60));
   }
 
   function installExportZipMenu() {
@@ -693,6 +757,7 @@
     patchPreviewForAndroid();
     installExportZipMenu();
     createFloatingControls();
+    setupCustomSelectionMenu();
     applyKeyboardLock();
     setupGlobalKeyboardGuard();
     setupPopupDismissOnOutsideTap();

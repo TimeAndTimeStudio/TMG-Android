@@ -107,7 +107,7 @@ html, body {
   overflow-wrap: normal !important;
 }
 
-/* Draggable Square Floating Toolbar with Horizontal Scrollbar */
+/* Draggable Sharp-Square Floating Toolbar with Horizontal Scrollbar */
 #tmg-fab-group {
   position: fixed;
   right: 8px;
@@ -117,9 +117,9 @@ html, body {
   flex-direction: row;
   align-items: center;
   max-width: calc(100vw - 16px);
-  background: rgba(30, 30, 30, 0.92);
+  background: rgba(30, 30, 30, 0.94);
   border: 1px solid var(--border-dark, #3c3c3c);
-  border-radius: 4px;
+  border-radius: 0 !important;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
   overflow: hidden;
 }
@@ -166,7 +166,7 @@ html, body {
 .tmg-tool-btn {
   width: 32px;
   height: 30px;
-  border-radius: 3px;
+  border-radius: 0 !important;
   border: 1px solid var(--border-dark, #3c3c3c);
   background: var(--bg-secondary, #252526);
   color: var(--accent, #ff8c00);
@@ -175,6 +175,45 @@ html, body {
   justify-content: center;
   flex-shrink: 0;
   cursor: pointer;
+}
+
+/* Custom TMG Long-Press Selection Color & Action Bar */
+#code-editor::selection {
+  background: rgba(255, 140, 0, 0.38) !important;
+  color: #ffffff !important;
+}
+
+#code-editor {
+  caret-color: #ff8c00 !important;
+}
+
+#tmg-sel-bar {
+  position: fixed;
+  z-index: 5500;
+  display: flex;
+  flex-direction: row;
+  gap: 2px;
+  padding: 2px;
+  background: #1e1e1e;
+  border: 1px solid #ff8c00;
+  border-radius: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+}
+
+.tmg-sel-btn {
+  padding: 5px 10px;
+  border: 1px solid #3c3c3c;
+  border-radius: 0;
+  background: #252526;
+  color: #ff8c00;
+  font-family: 'Kanit', sans-serif;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tmg-sel-btn:active {
+  background: #ff8c00;
+  color: #1e1e1e;
 }
 
 #tmg-kbd-btn.active {
