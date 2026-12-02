@@ -40,7 +40,6 @@ public final class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        enableEdgeToEdgeFullscreen();
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor("#1E1E1E"));
@@ -99,6 +98,7 @@ public final class MainActivity extends Activity {
                 FrameLayout.LayoutParams.MATCH_PARENT
         ));
         setContentView(root);
+        enableEdgeToEdgeFullscreen();
 
         bootExecutor.execute(this::startLocalEnvironment);
     }
