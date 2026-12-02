@@ -1,0 +1,195 @@
+/* TMG Studio — Android Mobile & Edge-to-Edge Fullscreen Design */
+
+html, body {
+  width: 100%;
+  height: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg-primary, #1e1e1e);
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 100dvh;
+  background: var(--bg-primary, #1e1e1e);
+}
+
+/* Edge-to-edge: extend menubar background behind camera cutout / status bar */
+.menubar {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  height: auto !important;
+  min-height: calc(36px + env(safe-area-inset-top, 0px));
+  background: var(--bg-secondary, #252526);
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.menubar::-webkit-scrollbar {
+  display: none;
+}
+
+.menubar-items {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  min-height: 36px;
+}
+
+.menu-item {
+  padding: 8px 12px;
+  font-size: 13px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Edge-to-edge: extend status bar background behind 3-button / gesture nav bar */
+.status-bar {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: max(8px, env(safe-area-inset-left, 0px));
+  padding-right: max(8px, env(safe-area-inset-right, 0px));
+  height: auto !important;
+  min-height: calc(28px + env(safe-area-inset-bottom, 0px));
+  overflow-x: auto;
+  white-space: nowrap;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.status-bar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Side safe areas in landscape around camera cutout */
+.main-content,
+.bottom-panel {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* Start screen card centered & sized for mobile */
+.start-screen {
+  padding: env(safe-area-inset-top, 16px) max(16px, env(safe-area-inset-right, 16px))
+    env(safe-area-inset-bottom, 16px) max(16px, env(safe-area-inset-left, 16px));
+}
+
+.start-card {
+  width: min(90vw, 360px) !important;
+  max-width: 90vw !important;
+}
+
+.start-btn {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+/* Portrait / narrow mobile layout */
+@media (max-width: 900px) {
+  .main-content {
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .editor-panel {
+    flex: 1 1 56%;
+    min-height: 160px;
+    width: 100% !important;
+  }
+
+  .right-panel {
+    width: 100% !important;
+    min-width: 0 !important;
+    flex: 0 0 36%;
+    min-height: 140px;
+  }
+
+  .resize-handle-horizontal {
+    width: 100%;
+    height: 8px;
+    cursor: row-resize;
+  }
+
+  .resize-handle-vertical {
+    height: 8px;
+  }
+
+  .bottom-panel {
+    height: 130px;
+    min-height: 90px;
+  }
+
+  .panel-header {
+    min-height: 36px;
+  }
+
+  .editor-tabs,
+  .right-panel-tabs,
+  .bottom-tabs {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .code-editor,
+  .syntax-overlay,
+  .line-numbers {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .modal {
+    width: 94vw !important;
+    max-width: 94vw !important;
+    max-height: 86dvh;
+    overflow: auto;
+  }
+
+  .modal-btn,
+  .find-input,
+  .replace-input {
+    min-height: 38px;
+    font-size: 14px;
+  }
+
+  .find-widget {
+    left: 8px !important;
+    right: 8px !important;
+    width: auto !important;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .dropdown-menu {
+    max-width: 92vw;
+    min-width: 180px;
+  }
+
+  .dropdown-kbd {
+    display: none;
+  }
+}
+
+/* Touch ergonomics */
+@media (pointer: coarse) {
+  .explorer-item,
+  .dropdown-item,
+  .editor-tab,
+  .right-tab,
+  .bottom-tab {
+    min-height: 38px;
+    display: flex;
+    align-items: center;
+  }
+
+  .explorer-action-btn,
+  .console-clear-btn,
+  .modal-close {
+    min-width: 34px;
+    min-height: 34px;
+  }
+}

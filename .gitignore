@@ -1,0 +1,13 @@
+node_modules/
+.projects.json
+*.log
+*.tgz
+.DS_Store
+android/build/
+android/keystore/
+android/.sdk/
+*.p12
+*.jks
+*.keystore
+keystore.properties
+dist/

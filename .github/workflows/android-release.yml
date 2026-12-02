@@ -1,0 +1,73 @@
+name: Build & Release Android APK
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install build utilities
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zip unzip curl
+
+      - name: Download minimal Android SDK CLI
+        run: |
+          chmod +x android/setup-sdk.sh android/gen-keystore.sh android/build-apk.sh
+          ./android/setup-sdk.sh
+
+      - name: Configure release keystore (if secrets provided)
+        env:
+          TMG_KEYSTORE_BASE64: ${{ secrets.TMG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$TMG_KEYSTORE_BASE64" ]; then
+            mkdir -p android/keystore
+            echo "$TMG_KEYSTORE_BASE64" | base64 --decode > android/keystore/tmg-release.p12
+            chmod 600 android/keystore/tmg-release.p12
+            echo "TMG_KEYSTORE=$PWD/android/keystore/tmg-release.p12" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build & sign release APK
+        env:
+          TMG_KEY_ALIAS: ${{ secrets.TMG_KEY_ALIAS }}
+          TMG_STORE_PASS: ${{ secrets.TMG_STORE_PASS }}
+          TMG_KEY_PASS: ${{ secrets.TMG_KEY_PASS }}
+        run: |
+          ./android/build-apk.sh --release
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tmg-android-release-apk
+          path: dist/android/*.apk
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="$(tr -d '[:space:]' < APP_VERSION)"
+          TAG="v${VERSION}"
+          APK_PATH="dist/android/tmg-${VERSION}-release.apk"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK_PATH" --clobber
+          else
+            gh release create "$TAG" "$APK_PATH" \
+              --title "TMG Android ${TAG}" \
+              --notes "Automated signed Android APK build for TMG Studio ${TAG}."
+          fi

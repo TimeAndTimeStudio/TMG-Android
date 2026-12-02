@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>TMG Engine Host</title>
+</head>
+<body>
+<script>
+(function () {
+  'use strict';
+
+  const bridge = window.AndroidFsBridge;
+  let activeTaskId = null;
+
+  function checkResult(raw) {
+    const res = JSON.parse(raw);
+    if (!res.ok) {
+      const err = new Error(res.error || 'FS error');
+      if (res.code) err.code = res.code;
+      throw err;
+    }
+    return res;
+  }
+
+  // ---- POSIX path implementation ----
+  function normalizeArray(parts, allowAboveRoot) {
+    const res = [];
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i];
+      if (!p || p === '.') continue;
+      if (p === '..') {
+        if (res.length && res[res.length - 1] !== '..') res.pop();
+        else if (allowAboveRoot) res.push('..');
+      } else {
+        res.push(p);
+      }
+    }
+    return res;
+  }
+
+  const posixPath = {
+    sep: '/',
+    delimiter: ':',
+    isAbsolute(p) {
+      return typeof p === 'string' && p.startsWith('/');
+    },
+    normalize(p) {
+      const isAbs = posixPath.isAbsolute(p);
+      const trailingSlash = p.endsWith('/');
+      let norm = normalizeArray(p.split('/'), !isAbs).join('/');
+      if (!norm && !isAbs) norm = '.';
+      if (norm && trailingSlash) norm += '/';
+      return (isAbs ? '/' : '') + norm;
+    },
+    resolve(...args) {
+      let resolvedPath = '';
+      let resolvedAbsolute = false;
+      for (let i = args.length - 1; i >= -1 && !resolvedAbsolute; i--) {
+        const p = (i >= 0) ? args[i] : '/';
+        if (typeof p !== 'string' || !p) continue;
+        resolvedPath = p + '/' + resolvedPath;
+        resolvedAbsolute = p.startsWith('/');
+      }
+      resolvedPath = normalizeArray(resolvedPath.split('/'), !resolvedAbsolute).join('/');
+      return ((resolvedAbsolute ? '/' : '') + resolvedPath) || '.';
+    },
+    join(...args) {
+      const joined = args.filter(a => typeof a === 'string' && a.length > 0).join('/');
+      if (!joined) return '.';
+      return posixPath.normalize(joined);
+    },
+    dirname(p) {
+      if (!p) return '.';
+      const hasRoot = p.startsWith('/');
+      let end = -1;
+      let matchedSlash = true;
+      for (let i = p.length - 1; i >= 1; i--) {
+        if (p.charCodeAt(i) === 47) {
+          if (!matchedSlash) { end = i; break; }
+        } else {
+          matchedSlash = false;
+        }
+      }
+      if (end === -1) return hasRoot ? '/' : '.';
+      if (hasRoot && end === 1) return '//';
+      return p.slice(0, end);
+    },
+    basename(p, ext) {
+      if (!p) return '';
+      let start = 0;
+      let end = -1;
+      let matchedSlash = true;
+      for (let i = p.length - 1; i >= 0; i--) {
+        if (p.charCodeAt(i) === 47) {
+          if (!matchedSlash) { start = i + 1; break; }
+        } else if (end === -1) {
+          matchedSlash = false;
+          end = i + 1;
+        }
+      }
+      if (end === -1) return '';
+      const base = p.slice(start, end);
+      if (ext && base.endsWith(ext)) return base.slice(0, base.length - ext.length);
+      return base;
+    },
+    extname(p) {
+      const base = posixPath.basename(p);
+      const dot = base.lastIndexOf('.');
+      if (dot <= 0) return '';
+      return base.slice(dot);
+    },
+    relative(from, to) {
+      from = posixPath.resolve(from);
+      to = posixPath.resolve(to);
+      if (from === to) return '';
+      const fromParts = from.split('/').filter(Boolean);
+      const toParts = to.split('/').filter(Boolean);
+      const length = Math.min(fromParts.length, toParts.length);
+      let samePartsLength = length;
+      for (let i = 0; i < length; i++) {
+        if (fromParts[i] !== toParts[i]) { samePartsLength = i; break; }
+      }
+      const outputParts = [];
+      for (let i = samePartsLength; i < fromParts.length; i++) outputParts.push('..');
+      for (let i = samePartsLength; i < toParts.length; i++) outputParts.push(toParts[i]);
+      return outputParts.join('/');
+    }
+  };
+  posixPath.posix = posixPath;
+
+  // ---- fs shim backed by AndroidFsBridge ----
+  const fsShim = {
+    existsSync(p) {
+      return bridge.existsSync(String(p));
+    },
+    statSync(p) {
+      const sp = String(p);
+      if (!bridge.existsSync(sp)) {
+        const e = new Error('ENOENT: no such file or directory, stat ' + sp);
+        e.code = 'ENOENT';
+        throw e;
+      }
+      const isDir = bridge.isDirectory(sp);
+      const isF = bridge.isFile(sp);
+      const sz = bridge.fileSize(sp);
+      return {
+        size: sz,
+        isDirectory: () => isDir,
+        isFile: () => isF,
+        isSymbolicLink: () => bridge.isSymlink(sp)
+      };
+    },
+    lstatSync(p) {
+      return fsShim.statSync(p);
+    },
+    realpathSync(p) {
+      return checkResult(bridge.realpathSync(String(p))).path;
+    },
+    readdirSync(p, opts) {
+      const res = checkResult(bridge.readdirSync(String(p)));
+      if (opts && opts.withFileTypes) {
+        return res.entries.map(e => ({
+          name: e.name,
+          isDirectory: () => !!e.isDirectory,
+          isFile: () => !!e.isFile,
+          isSymbolicLink: () => !!e.isSymbolicLink
+        }));
+      }
+      return res.entries.map(e => e.name);
+    },
+    readFileSync(p, opts) {
+      return checkResult(bridge.readFileUtf8(String(p))).data;
+    },
+    writeFileSync(p, data) {
+      checkResult(bridge.writeFileUtf8(String(p), String(data)));
+    },
+    mkdirSync(p, opts) {
+      const recursive = !!(opts && opts.recursive);
+      checkResult(bridge.mkdirSync(String(p), recursive));
+    },
+    rmSync(p, opts) {
+      const recursive = !!(opts && opts.recursive);
+      const force = !!(opts && opts.force);
+      checkResult(bridge.rmSync(String(p), recursive, force));
+    },
+    copyFileSync(src, dst) {
+      checkResult(bridge.copyFileSync(String(src), String(dst)));
+    }
+  };
+
+  // ---- Globals expected by TME/TSL ----
+  const encoder = new TextEncoder();
+  window.Buffer = {
+    byteLength(str) {
+      return encoder.encode(String(str)).length;
+    }
+  };
+  window.process = {
+    platform: 'linux',
+    argv: [],
+    cwd: () => '/',
+    exit: (code) => { throw new Error('Process exited with code ' + code); }
+  };
+
+  function emitLog(stream, args) {
+    if (!activeTaskId) return;
+    const text = Array.prototype.map.call(args, a => (typeof a === 'string' ? a : String(a))).join(' ') + '\n';
+    bridge.log(activeTaskId, stream, text);
+  }
+  const origLog = console.log.bind(console);
+  const origErr = console.error.bind(console);
+  console.log = function (...args) { origLog(...args); emitLog('stdout', args); };
+  console.error = function (...args) { origErr(...args); emitLog('stderr', args); };
+
+  // ---- CommonJS module loader ----
+  const moduleCache = new Map();
+
+  function bustProjectCache(projectPath) {
+    const prefix = posixPath.resolve(projectPath);
+    for (const key of Array.from(moduleCache.keys())) {
+      if (key.startsWith(prefix + '/') || key === prefix) {
+        moduleCache.delete(key);
+      }
+    }
+  }
+
+  function resolveModuleFile(id, fromDir) {
+    let candidate = id.startsWith('.') || id.startsWith('/')
+      ? posixPath.resolve(fromDir, id)
+      : id;
+    if (fsShim.existsSync(candidate) && bridge.isFile(candidate)) return candidate;
+    if (fsShim.existsSync(candidate + '.js') && bridge.isFile(candidate + '.js')) return candidate + '.js';
+    if (fsShim.existsSync(candidate + '/index.js') && bridge.isFile(candidate + '/index.js')) return candidate + '/index.js';
+    throw new Error('Cannot find module: ' + id + ' from ' + fromDir);
+  }
+
+  function parseExecArgs(cmd) {
+    const args = [];
+    let cur = '';
+    let inQuote = null;
+    for (let i = 0; i < cmd.length; i++) {
+      const ch = cmd[i];
+      if (inQuote) {
+        if (ch === '\\' && i + 1 < cmd.length) {
+          cur += cmd[++i];
+        } else if (ch === inQuote) {
+          inQuote = null;
+        } else {
+          cur += ch;
+        }
+      } else if (ch === '"' || ch === "'") {
+        inQuote = ch;
+      } else if (/\s/.test(ch)) {
+        if (cur.length > 0) { args.push(cur); cur = ''; }
+      } else {
+        cur += ch;
+      }
+    }
+    if (cur.length > 0) args.push(cur);
+    return args;
+  }
+
+  const childProcessShim = {
+    execSync(cmd) {
+      const argv = parseExecArgs(String(cmd));
+      // Expected: node <TSL_CLI> build <tslPath> -o <outputPath>
+      const buildIdx = argv.indexOf('build');
+      const outIdx = argv.indexOf('-o');
+      if (argv.length >= 4 && buildIdx >= 1 && outIdx > buildIdx + 1 && outIdx + 1 < argv.length) {
+        const cliPath = argv[buildIdx - 1];
+        const tslPath = argv[buildIdx + 1];
+        const outPath = argv[outIdx + 1];
+        const tslSrcDir = posixPath.dirname(cliPath);
+        const { jsCode } = compileTSLFile(tslSrcDir, tslPath);
+        const outDir = posixPath.dirname(outPath);
+        if (!fsShim.existsSync(outDir)) fsShim.mkdirSync(outDir, { recursive: true });
+        fsShim.writeFileSync(outPath, jsCode, 'utf-8');
+        const msg = 'Built: ' + posixPath.basename(tslPath) + ' -> ' + outPath;
+        console.log(msg);
+        return '';
+      }
+      throw new Error('Unsupported execSync command: ' + cmd);
+    }
+  };
+
+  function loadModule(resolvedPath) {
+    const canon = posixPath.resolve(resolvedPath);
+    if (moduleCache.has(canon)) return moduleCache.get(canon).exports;
+
+    const mod = { exports: {}, filename: canon, id: canon };
+    moduleCache.set(canon, mod);
+
+    const dir = posixPath.dirname(canon);
+    const localRequire = function (id) {
+      if (id === 'fs' || id === 'node:fs') return fsShim;
+      if (id === 'path' || id === 'node:path') return posixPath;
+      if (id === 'child_process' || id === 'node:child_process') return childProcessShim;
+      const target = resolveModuleFile(id, dir);
+      return loadModule(target);
+    };
+
+    let code = fsShim.readFileSync(canon, 'utf-8');
+    code = code.replace(/^#![^\r\n]*\r?\n/, '');
+    try {
+      const fn = new Function('require', 'module', 'exports', '__filename', '__dirname', code);
+      fn(localRequire, mod, mod.exports, canon, dir);
+    } catch (e) {
+      moduleCache.delete(canon);
+      throw e;
+    }
+    return mod.exports;
+  }
+
+  function loadTSLModules(tslSrcDir) {
+    const lexer = loadModule(posixPath.join(tslSrcDir, 'lexer.js'));
+    const parser = loadModule(posixPath.join(tslSrcDir, 'parser.js'));
+    const validator = loadModule(posixPath.join(tslSrcDir, 'validator.js'));
+    const generator = loadModule(posixPath.join(tslSrcDir, 'generator.js'));
+    const ast = loadModule(posixPath.join(tslSrcDir, 'ast.js'));
+    return {
+      tokenize: lexer.tokenize,
+      createParser: parser.createParser,
+      createValidator: validator.createValidator,
+      createGenerator: generator.createGenerator,
+      Program: ast.Program
+    };
+  }
+
+  function compileTSLSource(tslSrcDir, source, filename) {
+    const tsl = loadTSLModules(tslSrcDir);
+    const tokens = tsl.tokenize(source, filename);
+    const parser = tsl.createParser(tokens, source, filename);
+    const body = parser.parseStatements();
+    const ast = tsl.Program(body, { line: 1, column: 0, endLine: 1, endColumn: 0 });
+    const validator = tsl.createValidator(source, filename);
+    validator.validate(ast);
+    const generator = tsl.createGenerator(source, filename);
+    const jsCode = generator.generate(ast);
+    return { ast, jsCode };
+  }
+
+  function compileTSLFile(tslSrcDir, tslPath) {
+    const source = fsShim.readFileSync(tslPath, 'utf-8');
+    const filename = posixPath.basename(tslPath);
+    return compileTSLSource(tslSrcDir, source, filename);
+  }
+
+  // ---- Diagnostics & Symbols matching server/tsl-compiler.js & server/tsl-symbols.js ----
+  function getDiagnostics(projectPath, source, filename) {
+    bustProjectCache(projectPath);
+    const tslSrcDir = posixPath.join(projectPath, 'TSL', 'src');
+    if (!fsShim.existsSync(posixPath.join(tslSrcDir, 'lexer.js'))) {
+      throw new Error('TSL compiler not found');
+    }
+    const diagnostics = [];
+    let ast = null;
+    try {
+      ast = compileTSLSource(tslSrcDir, source, filename).ast;
+    } catch (err) {
+      if (err && err.errorType) {
+        diagnostics.push({
+          type: 'error',
+          message: err.message,
+          line: err.line || 1,
+          column: err.column || 0,
+          sourceLine: err.sourceLine || ''
+        });
+      } else {
+        diagnostics.push({
+          type: 'error',
+          message: (err && err.message) || 'Unknown error',
+          line: 1,
+          column: 0
+        });
+      }
+    }
+
+    if (ast) {
+      const declared = new Set();
+      const used = new Map();
+      const builtins = new Set(['print', 'range', 'append', 'length', 'keys', 'values', 'type', 'str', 'int', 'float', 'bool', 'input']);
+      const keywords = new Set(['set', 'if', 'else', 'for', 'in', 'while', 'function', 'public', 'return', 'break', 'continue', 'pass', 'true', 'false', 'null', 'and', 'or', 'not']);
+      const globals = new Set(['key', 'mouse', 'touch', 'rect', 'image', 'getCanvasSize', 'audio', 'preload', 'checkpreload', 'preloadfailed', 'unload', 'setGame', 'fps', 'requestFullscreen', 'exitFullscreen', 'setFullscreenCallback', 'hasTabSwitched', 'time', 'update', 'draw']);
+
+      function collectDeclarations(node) {
+        if (!node || !node.type) return;
+        switch (node.type) {
+          case 'SetStatement':
+            if (node.left && node.left.name) declared.add(node.left.name);
+            break;
+          case 'FunctionDeclaration':
+            if (node.name) declared.add(node.name);
+            if (node.parameters) {
+              for (const p of node.parameters) if (p.name) declared.add(p.name);
+            }
+            break;
+          case 'ForStatement':
+            if (node.variable && node.variable.name) declared.add(node.variable.name);
+            break;
+        }
+        for (const k of Object.keys(node)) {
+          if (k === 'type' || k === 'location') continue;
+          const val = node[k];
+          if (Array.isArray(val)) {
+            for (const c of val) if (c && typeof c === 'object' && c.type) collectDeclarations(c);
+          } else if (val && typeof val === 'object' && val.type) {
+            collectDeclarations(val);
+          }
+        }
+      }
+
+      function collectUsages(node) {
+        if (!node || !node.type) return;
+        switch (node.type) {
+          case 'Identifier':
+            if (node.name && !declared.has(node.name) && !builtins.has(node.name) && !keywords.has(node.name) && !globals.has(node.name)) {
+              if (!used.has(node.name)) used.set(node.name, node);
+            }
+            return;
+          case 'Assignment':
+          case 'BinaryExpression':
+            collectUsages(node.left); collectUsages(node.right); return;
+          case 'SetStatement':
+            collectUsages(node.right); return;
+          case 'MemberExpression':
+            collectUsages(node.object); return;
+          case 'CallExpression':
+            collectUsages(node.callee);
+            for (const a of (node.arguments || [])) collectUsages(a);
+            return;
+          case 'ReturnStatement':
+            if (node.argument) collectUsages(node.argument); return;
+          case 'IfStatement':
+            collectUsages(node.condition);
+            for (const s of (node.consequent || [])) collectUsages(s);
+            if (node.alternate) for (const s of node.alternate) collectUsages(s);
+            return;
+          case 'WhileStatement':
+            collectUsages(node.condition);
+            for (const s of (node.body || [])) collectUsages(s);
+            return;
+          case 'ForStatement':
+            if (node.iterable) collectUsages(node.iterable);
+            for (const s of (node.body || [])) collectUsages(s);
+            return;
+          case 'FunctionDeclaration':
+            for (const s of (node.body || [])) collectUsages(s); return;
+          case 'UnaryExpression':
+            collectUsages(node.argument); return;
+          case 'ArrayExpression':
+            for (const el of (node.elements || [])) collectUsages(el); return;
+          case 'ObjectExpression':
+            for (const p of (node.properties || [])) { collectUsages(p.key); collectUsages(p.value); }
+            return;
+          case 'ArrayAccess':
+            collectUsages(node.object); collectUsages(node.index); return;
+          case 'ExpressionStatement':
+            collectUsages(node.expression); return;
+          case 'Program':
+            for (const s of (node.body || [])) collectUsages(s); return;
+        }
+      }
+
+      collectDeclarations(ast);
+      collectUsages(ast);
+      const lines = source.split('\n');
+      for (const [name, node] of used) {
+        const loc = node.location || {};
+        const sourceLine = (loc.line && lines[loc.line - 1]) ? lines[loc.line - 1] : '';
+        diagnostics.push({
+          type: 'error',
+          message: 'Undefined variable: ' + name,
+          line: loc.line || 1,
+          column: loc.column || 0,
+          sourceLine
+        });
+      }
+    }
+    return diagnostics;
+  }
+
+  function checkAll(projectPath) {
+    const allDiagnostics = [];
+    function walk(dir) {
+      const entries = fsShim.readdirSync(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        const full = posixPath.join(dir, entry.name);
+        if (entry.isDirectory() && entry.name !== 'node_modules' && entry.name !== 'TME' && entry.name !== 'TSL' && !entry.name.startsWith('.')) {
+          walk(full);
+        } else if (entry.isFile() && entry.name.endsWith('.tsl')) {
+          const source = fsShim.readFileSync(full, 'utf-8');
+          const rel = posixPath.relative(projectPath, full);
+          const diags = getDiagnostics(projectPath, source, rel);
+          for (const d of diags) d.filename = rel;
+          allDiagnostics.push(...diags);
+        }
+      }
+    }
+    walk(projectPath);
+    return allDiagnostics;
+  }
+
+  function buildSymbols(projectPath, source, filename) {
+    bustProjectCache(projectPath);
+    const tslSrcDir = posixPath.join(projectPath, 'TSL', 'src');
+    if (!fsShim.existsSync(posixPath.join(tslSrcDir, 'lexer.js'))) {
+      return { symbols: [], scopes: [], error: 'TSL compiler not found' };
+    }
+    try {
+      const { ast } = compileTSLSource(tslSrcDir, source, filename);
+      const symbols = [];
+      const scopes = [];
+      const currentScope = { type: 'global', symbols: [], parent: null };
+      scopes.push(currentScope);
+
+      function extract(node, scope) {
+        if (!node || typeof node !== 'object') return;
+        switch (node.type) {
+          case 'Program':
+            for (const stmt of (node.body || [])) extract(stmt, scope);
+            break;
+          case 'SetStatement':
+          case 'Assignment':
+            if (node.left && node.left.type === 'Identifier') {
+              symbols.push({
+                name: node.left.name,
+                type: 'variable',
+                line: node.left.location ? node.left.location.line : 0,
+                column: node.left.location ? node.left.location.column : 0,
+                scope
+              });
+              scope.symbols.push({ name: node.left.name, type: 'variable' });
+            }
+            if (node.right) extract(node.right, scope);
+            break;
+          case 'FunctionDeclaration': {
+            const fnName = (node.name && node.name.name) ? node.name.name : node.name;
+            symbols.push({
+              name: fnName,
+              type: 'function',
+              line: node.location ? node.location.line : 0,
+              column: node.location ? node.location.column : 0,
+              isPublic: node.isPublic || false,
+              parameters: (node.parameters || []).map(p => ({ name: p.name || p, line: 0 }))
+            });
+            scope.symbols.push({ name: fnName, type: 'function' });
+            if (node.body) {
+              const funcScope = { type: 'function', symbols: [], parent: scope };
+              scopes.push(funcScope);
+              for (const stmt of node.body) extract(stmt, funcScope);
+              scopes.pop();
+            }
+            break;
+          }
+          case 'ForStatement':
+            if (node.variable && node.variable.type === 'Identifier') {
+              symbols.push({
+                name: node.variable.name,
+                type: 'variable',
+                line: node.variable.location ? node.variable.location.line : 0,
+                column: node.variable.location ? node.variable.location.column : 0,
+                scope
+              });
+              scope.symbols.push({ name: node.variable.name, type: 'variable' });
+            }
+            if (node.body) for (const stmt of node.body) extract(stmt, scope);
+            break;
+          case 'ObjectExpression':
+            if (node.properties) {
+              for (const prop of node.properties) {
+                if (prop.key && prop.key.name) {
+                  symbols.push({
+                    name: prop.key.name,
+                    type: 'property',
+                    line: prop.key.location ? prop.key.location.line : 0,
+                    column: prop.key.location ? prop.key.location.column : 0,
+                    scope
+                  });
+                }
+                if (prop.value) extract(prop.value, scope);
+              }
+            }
+            break;
+          case 'ArrayExpression':
+            for (const el of (node.elements || [])) extract(el, scope);
+            break;
+          case 'IfStatement':
+            if (node.consequent) for (const s of (node.consequent.body || [node.consequent])) extract(s, scope);
+            if (node.alternate) for (const s of (node.alternate.body || [node.alternate])) extract(s, scope);
+            break;
+          case 'WhileStatement':
+            if (node.body) for (const s of (node.body.body || [node.body])) extract(s, scope);
+            break;
+          case 'CallExpression':
+            if (node.callee) extract(node.callee, scope);
+            for (const a of (node.arguments || [])) extract(a, scope);
+            break;
+          case 'MemberExpression':
+            if (node.object) extract(node.object, scope);
+            if (node.property) extract(node.property, scope);
+            break;
+          case 'BinaryExpression':
+            if (node.left) extract(node.left, scope);
+            if (node.right) extract(node.right, scope);
+            break;
+          case 'UnaryExpression':
+            if (node.argument) extract(node.argument, scope);
+            break;
+        }
+      }
+
+      extract(ast, currentScope);
+      return { symbols, scopes };
+    } catch (err) {
+      return { symbols: [], scopes: [], error: (err && err.message) || 'Failed to build symbols' };
+    }
+  }
+
+  // ---- Task dispatcher called from Java ----
+  window.__tmgRunTask = async function (taskId, action, payload) {
+    activeTaskId = taskId;
+    try {
+      let data;
+      if (action === 'tmeInit') {
+        bustProjectCache(payload.projectPath);
+        const initMod = loadModule(posixPath.join(payload.projectPath, 'TME', 'tme', 'src', 'build', 'init.js'));
+        await initMod.initProject(payload.projectPath);
+        data = { initialized: true };
+      } else if (action === 'tmeBuild') {
+        bustProjectCache(payload.projectPath);
+        const buildMod = loadModule(posixPath.join(payload.projectPath, 'TME', 'tme', 'src', 'build', 'build.js'));
+        await buildMod.buildProject(payload.projectPath);
+        data = { built: true };
+      } else if (action === 'diagnose') {
+        data = { diagnostics: getDiagnostics(payload.projectPath, payload.source, payload.filename || 'source.tsl') };
+      } else if (action === 'checkAll') {
+        data = { diagnostics: checkAll(payload.projectPath) };
+      } else if (action === 'symbols') {
+        data = buildSymbols(payload.projectPath, payload.source || '', payload.filename || 'source.tsl');
+      } else {
+        throw new Error('Unknown engine action: ' + action);
+      }
+      bridge.resolveTask(taskId, JSON.stringify({ ok: true, result: data }));
+    } catch (err) {
+      bridge.resolveTask(taskId, JSON.stringify({
+        ok: false,
+        error: (err && err.message) ? err.message : String(err)
+      }));
+    } finally {
+      activeTaskId = null;
+    }
+  };
+
+  bridge.onEngineReady();
+})();
+</script>
+</body>
+</html>
