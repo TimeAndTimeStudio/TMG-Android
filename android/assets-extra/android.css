@@ -744,3 +744,40 @@ body.android-tool-fullscreen #editor-panel {
   background: transparent !important;
   background-color: transparent !important;
 }
+
+/* Allow horizontal scrolling on Docs top menu/nav bars */
+#docs-view header,
+#docs-view nav,
+#docs-view .docs-header,
+#docs-view .docs-nav,
+#docs-view .docs-tabs,
+#docs-view .docs-toc {
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  white-space: nowrap !important;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+#docs-view header::-webkit-scrollbar,
+#docs-view nav::-webkit-scrollbar,
+#docs-view .docs-header::-webkit-scrollbar,
+#docs-view .docs-nav::-webkit-scrollbar,
+#docs-view .docs-tabs::-webkit-scrollbar,
+#docs-view .docs-toc::-webkit-scrollbar {
+  display: none;
+}
+
+/* Prevent sticky :hover highlight after releasing touch on toolbar buttons */
+@media (hover: none) {
+  .tmg-tool-btn:hover:not(.active):not(:active) {
+    background: var(--bg-tertiary, #333333) !important;
+    color: var(--text-primary, #e0e0e0) !important;
+    border-color: var(--border-dark, #3c3c3c) !important;
+  }
+
+  .tmg-fab-toggle-btn:hover:not(:active) {
+    background: var(--bg-tertiary, #333333) !important;
+    color: var(--accent, #ff8c00) !important;
+  }
+}
