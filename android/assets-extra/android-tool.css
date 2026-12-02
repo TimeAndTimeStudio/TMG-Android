@@ -69,7 +69,7 @@ canvas {
 }
 
 @media (orientation: portrait) and (max-width: 700px) {
-  .workspace, .main, .editor-layout, .app-body {
+  #main, .workspace, .main, .editor-layout, .app-body {
     flex-direction: column !important;
   }
 

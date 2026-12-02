@@ -2130,11 +2130,13 @@
 
   function positionDot() {
     const size = colorWheel.width;
-    const radius = size / 2 - 5;
+    const cx = size / 2;
+    const cy = size / 2;
+    const radius = cx - 5;
     const rad = (wheelHue * Math.PI) / 180;
-    const dist = wheelSat * radius;
-    const px = radius + Math.cos(rad) * dist;
-    const py = radius + Math.sin(rad) * dist;
+    const dist = Math.min(1, Math.max(0, wheelSat)) * radius;
+    const px = cx + Math.cos(rad) * dist;
+    const py = cy + Math.sin(rad) * dist;
     wheelDot.style.left = (px / size) * 100 + "%";
     wheelDot.style.top = (py / size) * 100 + "%";
   }
@@ -2163,10 +2165,11 @@
 
   function onWheelPointer(e) {
     const rect = colorWheel.getBoundingClientRect();
-    const size = rect.width;
-    const radius = size / 2 - 5;
-    const dx = e.clientX - rect.left - radius;
-    const dy = e.clientY - rect.top - radius;
+    const cx = rect.width / 2;
+    const cy = rect.height / 2;
+    const radius = Math.max(1, Math.min(cx, cy) - 5);
+    const dx = e.clientX - rect.left - cx;
+    const dy = e.clientY - rect.top - cy;
     const dist = Math.min(Math.hypot(dx, dy), radius);
     let angle = (Math.atan2(dy, dx) * 180) / Math.PI;
     if (angle < 0) angle += 360;
