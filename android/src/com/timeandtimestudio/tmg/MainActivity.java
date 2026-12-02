@@ -138,12 +138,8 @@ public final class MainActivity extends Activity {
     }
 
     private void requestStorageAccessIfNeeded() {
-        SharedPreferences prefs = getSharedPreferences("tmg_prefs", MODE_PRIVATE);
-        if (prefs.getBoolean("storage_prompted", false)) return;
-
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             if (!Environment.isExternalStorageManager()) {
-                prefs.edit().putBoolean("storage_prompted", true).apply();
                 try {
                     Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
                     intent.setData(Uri.parse("package:" + getPackageName()));
@@ -156,7 +152,6 @@ public final class MainActivity extends Activity {
             }
         } else {
             if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                prefs.edit().putBoolean("storage_prompted", true).apply();
                 requestPermissions(new String[]{
                         Manifest.permission.READ_EXTERNAL_STORAGE,
                         Manifest.permission.WRITE_EXTERNAL_STORAGE
