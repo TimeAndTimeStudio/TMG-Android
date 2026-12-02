@@ -69,9 +69,9 @@
 
   function installMenuEntry() {
     const menu = document.getElementById('dropdown-update');
-    if (!menu || document.getElementById('tmg-check-app-update')) return;
-    const divider = document.createElement('div');
-    divider.className = 'dropdown-divider';
+    if (!menu) return;
+    // Remove TME/TSL update items (bundled in APK) and keep only App Update check
+    menu.innerHTML = '';
     const item = document.createElement('div');
     item.id = 'tmg-check-app-update';
     item.className = 'dropdown-item';
@@ -80,7 +80,6 @@
       menu.style.display = 'none';
       checkAppUpdate(true);
     });
-    menu.appendChild(divider);
     menu.appendChild(item);
   }
 

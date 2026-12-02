@@ -26,13 +26,19 @@ html, body {
   height: auto !important;
   min-height: calc(36px + env(safe-area-inset-top, 0px));
   background: var(--bg-secondary, #252526);
-  overflow-x: auto;
-  overflow-y: hidden;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 }
-.menubar::-webkit-scrollbar {
+.menubar::-webkit-scrollbar,
+.status-bar::-webkit-scrollbar,
+.editor-tabs::-webkit-scrollbar,
+.right-panel-tabs::-webkit-scrollbar,
+.bottom-tabs::-webkit-scrollbar {
   display: none;
+  width: 0;
+  height: 0;
 }
 
 .menubar-items {
@@ -40,13 +46,22 @@ html, body {
   flex-wrap: nowrap;
   align-items: center;
   min-height: 36px;
+  overflow: visible !important;
 }
 
 .menu-item {
-  padding: 8px 12px;
+  padding: 6px 12px;
+  line-height: 1.2;
   font-size: 13px;
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+/* Hide in-editor Preview tab on Android (opens in external Android browser tab instead) */
+[data-right-tab="preview"],
+#preview-tab-content,
+#preview-popout {
+  display: none !important;
 }
 
 /* Edge-to-edge: extend status bar background behind 3-button / gesture nav bar */
@@ -56,13 +71,11 @@ html, body {
   padding-right: max(8px, env(safe-area-inset-right, 0px));
   height: auto !important;
   min-height: calc(28px + env(safe-area-inset-bottom, 0px));
-  overflow-x: auto;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
   white-space: nowrap;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
-}
-.status-bar::-webkit-scrollbar {
-  display: none;
 }
 
 /* Side safe areas in landscape around camera cutout */
@@ -192,8 +205,17 @@ html, body {
   .right-panel {
     width: 100% !important;
     min-width: 0 !important;
+    max-width: none !important;
     flex: 0 0 34%;
     min-height: 130px;
+  }
+
+  .right-panel-body,
+  .right-tab-content,
+  .explorer-body,
+  .explorer-tree {
+    width: 100% !important;
+    max-width: none !important;
   }
 
   .resize-handle-horizontal {
@@ -272,7 +294,8 @@ html, body {
   .editor-tabs,
   .right-panel-tabs,
   .bottom-tabs {
-    overflow-x: auto;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
   }

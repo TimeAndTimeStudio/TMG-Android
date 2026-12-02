@@ -1,6 +1,55 @@
-/* TMG Android — Mobile UI Controls (Rotate Screen Button) */
+/* TMG Android — Mobile UI Controls (Rotate Button + External Tab Preview) */
 (function () {
   'use strict';
+
+  function openExternalPreview(url) {
+    if (!url || url === 'about:blank') return;
+    const fullUrl = new URL(url, window.location.origin).href;
+    if (window.AndroidHost && typeof window.AndroidHost.openPreviewTab === 'function') {
+      window.AndroidHost.openPreviewTab(fullUrl);
+    } else {
+      window.open(fullUrl, '_blank', 'noopener');
+    }
+  }
+
+  function patchPreviewForAndroid() {
+    // Remove in-editor preview tab & content so only Explorer remains in right panel
+    const previewTab = document.querySelector('[data-right-tab="preview"]');
+    if (previewTab) previewTab.remove();
+    const previewContent = document.getElementById('preview-tab-content');
+    if (previewContent) previewContent.remove();
+    const popoutBtn = document.getElementById('preview-popout');
+    if (popoutBtn) popoutBtn.remove();
+
+    // Ensure Explorer tab stays active
+    const explorerTab = document.querySelector('[data-right-tab="explorer"]');
+    const explorerContent = document.getElementById('explorer-tab-content');
+    if (explorerTab) explorerTab.classList.add('active');
+    if (explorerContent) explorerContent.classList.add('active');
+
+    // Override window.preview so Run/Preview opens a new Android browser tab
+    let lastPreviewUrl = '';
+    window.preview = {
+      loadPreview(url) {
+        lastPreviewUrl = url || '';
+        openExternalPreview(lastPreviewUrl);
+      },
+      clearPreview() {
+        lastPreviewUrl = '';
+      },
+      reloadPreview() {
+        if (lastPreviewUrl) openExternalPreview(lastPreviewUrl);
+      },
+      isRunning() {
+        return !!lastPreviewUrl;
+      },
+      popOut() {
+        if (!lastPreviewUrl) return 'not-running';
+        openExternalPreview(lastPreviewUrl);
+        return 'popped';
+      }
+    };
+  }
 
   function createRotateButton() {
     if (document.getElementById('tmg-rotate-btn')) return;
@@ -27,9 +76,14 @@
     document.body.appendChild(btn);
   }
 
-  if (document.readyState === 'loading') {
-    window.addEventListener('DOMContentLoaded', createRotateButton);
-  } else {
+  function init() {
+    patchPreviewForAndroid();
     createRotateButton();
+  }
+
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
   }
 })();
