@@ -1,17 +1,22 @@
 package com.timeandtimestudio.tmg;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsetsController;
@@ -37,6 +42,7 @@ import java.util.concurrent.Executors;
 public final class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 1001;
     private static final int EXPORT_ZIP_REQUEST = 1002;
+    private static final int STORAGE_PERM_REQUEST = 1003;
 
     private final ExecutorService bootExecutor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -113,8 +119,37 @@ public final class MainActivity extends Activity {
         ));
         setContentView(root);
         enableEdgeToEdgeFullscreen();
+        requestStorageAccessIfNeeded();
 
         bootExecutor.execute(this::startLocalEnvironment);
+    }
+
+    private void requestStorageAccessIfNeeded() {
+        SharedPreferences prefs = getSharedPreferences("tmg_prefs", MODE_PRIVATE);
+        if (prefs.getBoolean("storage_prompted", false)) return;
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (!Environment.isExternalStorageManager()) {
+                prefs.edit().putBoolean("storage_prompted", true).apply();
+                try {
+                    Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
+                    intent.setData(Uri.parse("package:" + getPackageName()));
+                    startActivity(intent);
+                } catch (Exception e) {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+                    } catch (Exception ignored) {}
+                }
+            }
+        } else {
+            if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                prefs.edit().putBoolean("storage_prompted", true).apply();
+                requestPermissions(new String[]{
+                        Manifest.permission.READ_EXTERNAL_STORAGE,
+                        Manifest.permission.WRITE_EXTERNAL_STORAGE
+                }, STORAGE_PERM_REQUEST);
+            }
+        }
     }
 
     @SuppressWarnings("deprecation")

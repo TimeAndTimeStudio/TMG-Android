@@ -73,6 +73,14 @@ public final class ApiRouter {
 
     private String requireProject(String requested) {
         String current = currentProjectPath();
+        if ((current == null || current.isEmpty()) && !projectClosed && requested != null && !requested.isEmpty()) {
+            try {
+                if (pm.loadProject(requested) != null) {
+                    activeProjectPath = new File(requested).getCanonicalPath();
+                    current = activeProjectPath;
+                }
+            } catch (Exception ignored) {}
+        }
         if (current == null || current.isEmpty()) {
             throw new ProjectManager.HttpException(403, "Open a project before accessing files.");
         }

@@ -4,23 +4,60 @@
 
   let keyboardEnabled = false;
 
-  function applyKeyboardLock() {
-    const mode = keyboardEnabled ? 'text' : 'none';
-    const editor = document.getElementById('code-editor');
-    if (editor) {
-      editor.setAttribute('inputmode', mode);
-      editor.inputMode = mode;
+  function isTextInput(el) {
+    if (!el) return false;
+    if (el.tagName === 'TEXTAREA') return true;
+    if (el.tagName === 'INPUT') {
+      const t = (el.type || 'text').toLowerCase();
+      return ['text', 'search', 'url', 'email', 'password', 'number', 'tel'].includes(t);
     }
+    return false;
+  }
+
+  function applyKeyboardLockToElement(el) {
+    if (!isTextInput(el)) return;
+    const mode = keyboardEnabled ? 'text' : 'none';
+    el.setAttribute('inputmode', mode);
+    el.inputMode = mode;
+  }
+
+  function applyKeyboardLock() {
+    document.querySelectorAll('input, textarea').forEach(applyKeyboardLockToElement);
     const kbdBtn = document.getElementById('tmg-kbd-btn');
     if (kbdBtn) {
       kbdBtn.classList.toggle('active', keyboardEnabled);
     }
   }
 
+  function setupGlobalKeyboardGuard() {
+    // Apply inputMode="none" to dynamically added inputs (e.g. file rename, new file, modals)
+    const obs = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        for (const node of m.addedNodes) {
+          if (node.nodeType !== 1) continue;
+          if (isTextInput(node)) applyKeyboardLockToElement(node);
+          if (node.querySelectorAll) {
+            node.querySelectorAll('input, textarea').forEach(applyKeyboardLockToElement);
+          }
+        }
+      }
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+
+    // Prevent soft keyboard from popping up on focus unless keyboardEnabled is true
+    document.addEventListener('focusin', (e) => {
+      if (!isTextInput(e.target)) return;
+      applyKeyboardLockToElement(e.target);
+      if (!keyboardEnabled && window.AndroidHost && typeof window.AndroidHost.setKeyboardVisible === 'function') {
+        window.AndroidHost.setKeyboardVisible(false);
+      }
+    }, true);
+  }
+
   function toggleKeyboard() {
     keyboardEnabled = !keyboardEnabled;
     applyKeyboardLock();
-    const target = (document.activeElement && (document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'INPUT'))
+    const target = isTextInput(document.activeElement)
       ? document.activeElement
       : document.getElementById('code-editor');
 
@@ -34,10 +71,6 @@
         window.AndroidHost.setKeyboardVisible(true);
       }
     } else {
-      if (target && target.id === 'code-editor') {
-        target.setAttribute('inputmode', 'none');
-        target.inputMode = 'none';
-      }
       if (window.AndroidHost && typeof window.AndroidHost.setKeyboardVisible === 'function') {
         window.AndroidHost.setKeyboardVisible(false);
       }
@@ -307,6 +340,7 @@
     installExportZipMenu();
     createFloatingControls();
     applyKeyboardLock();
+    setupGlobalKeyboardGuard();
     syncLandscapeLayout();
     setupTouchResize();
     setupToolFullscreenObserver();
