@@ -851,8 +851,38 @@
     bindToolButton(customBtn, openCustomModal);
     applyToolbarConfig(loadToolbarConfig());
 
+    // Collapse / Expand toggle button
+    const collapseBtn = document.createElement('button');
+    collapseBtn.id = 'tmg-fab-toggle';
+    collapseBtn.type = 'button';
+    collapseBtn.className = 'tmg-tool-btn tmg-fab-toggle-btn';
+
+    const ICON_COLLAPSE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>';
+    const ICON_EXPAND = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>';
+
+    const setCollapsed = (collapsed) => {
+      group.classList.toggle('collapsed', collapsed);
+      collapseBtn.innerHTML = collapsed ? ICON_EXPAND : ICON_COLLAPSE;
+      collapseBtn.title = collapsed ? 'Expand Toolbar' : 'Collapse Toolbar';
+      collapseBtn.setAttribute('aria-label', collapseBtn.title);
+      requestAnimationFrame(clampToolbarToViewport);
+    };
+
+    bindToolButton(collapseBtn, () => {
+      setCollapsed(!group.classList.contains('collapsed'));
+    });
+
     group.appendChild(dragHandle);
     group.appendChild(scrollBox);
+    group.appendChild(collapseBtn);
+
+    // Always start collapsed at bottom-right corner on app launch
+    group.style.left = '';
+    group.style.top = '';
+    group.style.right = '8px';
+    group.style.bottom = '28px';
+    setCollapsed(true);
+
     document.body.appendChild(group);
   }
 

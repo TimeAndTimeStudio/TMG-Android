@@ -124,6 +124,28 @@ html, body {
   overflow: hidden;
 }
 
+#tmg-fab-group.collapsed #tmg-fab-drag,
+#tmg-fab-group.collapsed #tmg-fab-scroll {
+  display: none !important;
+}
+
+.tmg-fab-toggle-btn {
+  width: 34px;
+  min-width: 34px;
+  height: auto !important;
+  min-height: 36px;
+  align-self: stretch;
+  border: none !important;
+  border-left: 1px solid var(--border-dark, #3c3c3c) !important;
+  background: var(--bg-tertiary, #333333) !important;
+  color: var(--accent, #ff8c00) !important;
+  flex-shrink: 0;
+}
+
+#tmg-fab-group.collapsed .tmg-fab-toggle-btn {
+  border-left: none !important;
+}
+
 #tmg-fab-drag {
   width: 30px;
   height: auto !important;
