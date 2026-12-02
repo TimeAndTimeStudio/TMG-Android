@@ -199,3 +199,16 @@ canvas {
     display: block;
   }
 }
+
+/* Keep top bar menu triggers from changing background color on tap/hover/active */
+#topbar .menu-trigger:hover,
+#topbar .menu-trigger:active,
+#topbar .menu-trigger:focus,
+#topbar .menu-trigger[aria-expanded="true"],
+#menubar .menu-trigger:hover,
+#menubar .menu-trigger:active,
+#menubar .menu-trigger:focus,
+#menubar .menu-trigger[aria-expanded="true"] {
+  background: transparent !important;
+  background-color: transparent !important;
+}

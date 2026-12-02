@@ -735,3 +735,12 @@ body.android-tool-fullscreen #editor-panel {
   max-width: 100% !important;
   height: auto !important;
 }
+
+/* Keep top bar menu items from changing background color on tap/hover/active */
+#menubar .menu-item:hover,
+#menubar .menu-item:active,
+#menubar .menu-item:focus,
+#menubar .menu-item.active {
+  background: transparent !important;
+  background-color: transparent !important;
+}
