@@ -87,7 +87,30 @@
     window.addEventListener('touchcancel', stop);
   }
 
+  function initToolStartScreen() {
+    const screen = document.getElementById('tmg-tool-start-screen');
+    if (!screen) return;
+    const openBtn = document.getElementById('tmg-tool-start-open');
+    const newBtn = document.getElementById('tmg-tool-start-new');
+
+    if (openBtn) {
+      openBtn.addEventListener('click', () => {
+        screen.style.display = 'none';
+        const target = document.getElementById('btnOpenMap') || document.getElementById('openSheet');
+        if (target) target.click();
+      });
+    }
+    if (newBtn) {
+      newBtn.addEventListener('click', () => {
+        screen.style.display = 'none';
+        const target = document.getElementById('btnNewMap') || document.getElementById('newSheet');
+        if (target) target.click();
+      });
+    }
+  }
+
   function boot() {
+    initToolStartScreen();
     initCollapsibleSections();
     initCollapsiblePixelSize();
     initPanelHeightResize();

@@ -238,3 +238,56 @@ canvas {
 .tm-status #zoomValue {
   flex-shrink: 0 !important;
 }
+
+/* Open / New start screen for Tile Map and Tile Set (matches Pixel Editor) */
+.tmg-tool-start-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: #1e1e1e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tmg-tool-start-card {
+  width: min(300px, 86vw);
+  background: #252526;
+  border: 1px solid #3c3c3c;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+.tmg-tool-start-titlebar {
+  padding: 10px 14px;
+  background: #2d2d2d;
+  border-bottom: 1px solid #3c3c3c;
+  color: #e0e0e0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tmg-tool-start-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 16px;
+}
+
+.tmg-tool-start-btn {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 14px;
+  background: #333333;
+  color: #e0e0e0;
+  border: 1px solid #4a4a4a;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.tmg-tool-start-btn:hover,
+.tmg-tool-start-btn:active {
+  background: #ff8c00;
+  color: #1e1e1e;
+  border-color: #ff8c00;
+}
