@@ -115,7 +115,7 @@ html, body {
   z-index: 5000;
   display: flex;
   flex-direction: row;
-  align-items: center;
+  align-items: stretch !important;
   max-width: calc(100vw - 16px);
   background: rgba(30, 30, 30, 0.94);
   border: 1px solid var(--border-dark, #3c3c3c);
@@ -126,7 +126,8 @@ html, body {
 
 #tmg-fab-drag {
   width: 30px;
-  height: 38px;
+  height: auto !important;
+  align-self: stretch;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -136,6 +137,10 @@ html, body {
   flex-shrink: 0;
   touch-action: none;
   cursor: move;
+}
+
+#tmg-fab-drag svg {
+  display: block;
 }
 
 #tmg-fab-drag.dragging {
@@ -148,24 +153,26 @@ html, body {
   flex-direction: row;
   align-items: center;
   gap: 5px;
-  padding: 4px 6px;
+  padding: 5px 6px;
   overflow-x: auto;
   overflow-y: hidden;
   touch-action: pan-x;
   -webkit-overflow-scrolling: touch;
   max-width: min(260px, calc(100vw - 52px));
+  scrollbar-width: none;
 }
 
 #tmg-fab-scroll::-webkit-scrollbar {
-  height: 3px;
-}
-#tmg-fab-scroll::-webkit-scrollbar-thumb {
-  background: var(--accent, #ff8c00);
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .tmg-tool-btn {
   width: 32px;
   height: 30px;
+  padding: 0;
+  line-height: 1;
   border-radius: 0 !important;
   border: 1px solid var(--border-dark, #3c3c3c);
   background: var(--bg-secondary, #252526);
@@ -175,6 +182,22 @@ html, body {
   justify-content: center;
   flex-shrink: 0;
   cursor: pointer;
+}
+
+.tmg-tool-btn svg {
+  display: block;
+}
+
+/* Center all close (x) buttons cleanly */
+.modal-close,
+.find-close-btn,
+.editor-tab-close {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  line-height: 1 !important;
+  text-align: center !important;
 }
 
 /* Custom TMG Long-Press Selection Color & Action Bar */
