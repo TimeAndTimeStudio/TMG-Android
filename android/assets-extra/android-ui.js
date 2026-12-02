@@ -1,4 +1,4 @@
-/* TMG Android — Mobile UI Controls (Rotate Button + External Tab Preview) */
+/* TMG Android — Mobile UI Controls (Rotate Button, External Tab Preview, Landscape Dock) */
 (function () {
   'use strict';
 
@@ -13,7 +13,6 @@
   }
 
   function patchPreviewForAndroid() {
-    // Remove in-editor preview tab & content so only Explorer remains in right panel
     const previewTab = document.querySelector('[data-right-tab="preview"]');
     if (previewTab) previewTab.remove();
     const previewContent = document.getElementById('preview-tab-content');
@@ -21,13 +20,11 @@
     const popoutBtn = document.getElementById('preview-popout');
     if (popoutBtn) popoutBtn.remove();
 
-    // Ensure Explorer tab stays active
     const explorerTab = document.querySelector('[data-right-tab="explorer"]');
     const explorerContent = document.getElementById('explorer-tab-content');
     if (explorerTab) explorerTab.classList.add('active');
     if (explorerContent) explorerContent.classList.add('active');
 
-    // Override window.preview so Run/Preview opens a new Android browser tab
     let lastPreviewUrl = '';
     window.preview = {
       loadPreview(url) {
@@ -49,6 +46,36 @@
         return 'popped';
       }
     };
+  }
+
+  function syncLandscapeLayout() {
+    const app = document.getElementById('app');
+    const mainContent = document.querySelector('.main-content');
+    const rightPanel = document.getElementById('right-panel');
+    const bottomResize = document.getElementById('bottom-resize');
+    const bottomPanel = document.getElementById('bottom-panel');
+    const statusBar = document.getElementById('status-bar');
+    if (!app || !mainContent || !rightPanel || !bottomPanel || !statusBar) return;
+
+    const isLandscape = window.innerWidth > window.innerHeight && window.innerHeight <= 600;
+    let sideCol = document.getElementById('android-landscape-side');
+
+    if (isLandscape) {
+      if (!sideCol) {
+        sideCol = document.createElement('div');
+        sideCol.id = 'android-landscape-side';
+        sideCol.className = 'android-landscape-side';
+        mainContent.appendChild(sideCol);
+      }
+      if (rightPanel.parentElement !== sideCol) sideCol.appendChild(rightPanel);
+      if (bottomResize && bottomResize.parentElement !== sideCol) sideCol.appendChild(bottomResize);
+      if (bottomPanel.parentElement !== sideCol) sideCol.appendChild(bottomPanel);
+    } else {
+      if (rightPanel.parentElement !== mainContent) mainContent.appendChild(rightPanel);
+      if (bottomResize && bottomResize.parentElement !== app) app.insertBefore(bottomResize, statusBar);
+      if (bottomPanel.parentElement !== app) app.insertBefore(bottomPanel, statusBar);
+      if (sideCol) sideCol.remove();
+    }
   }
 
   function createRotateButton() {
@@ -79,6 +106,9 @@
   function init() {
     patchPreviewForAndroid();
     createRotateButton();
+    syncLandscapeLayout();
+    window.addEventListener('resize', syncLandscapeLayout);
+    window.addEventListener('orientationchange', syncLandscapeLayout);
   }
 
   if (document.readyState === 'loading') {

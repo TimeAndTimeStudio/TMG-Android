@@ -198,7 +198,7 @@ html, body {
 
   .editor-panel {
     flex: 1 1 56%;
-    min-height: 150px;
+    min-height: 0 !important;
     width: 100% !important;
   }
 
@@ -207,7 +207,7 @@ html, body {
     min-width: 0 !important;
     max-width: none !important;
     flex: 0 0 34%;
-    min-height: 130px;
+    min-height: 0 !important;
   }
 
   .right-panel-body,
@@ -230,12 +230,12 @@ html, body {
 
   .bottom-panel {
     height: 110px;
-    min-height: 80px;
+    min-height: 0 !important;
   }
 }
 
-/* Landscape phone layout (compact vertical height, side-by-side Editor + Right Panel) */
-@media (orientation: landscape) and (max-height: 560px) {
+/* Landscape phone layout: Editor full-height on left, Explorer + Console stacked on right */
+@media (orientation: landscape) and (max-height: 600px) {
   .menubar {
     min-height: calc(32px + env(safe-area-inset-top, 0px));
   }
@@ -245,7 +245,7 @@ html, body {
   }
 
   .menu-item {
-    padding: 6px 10px;
+    padding: 5px 10px;
     font-size: 12px;
   }
 
@@ -257,17 +257,42 @@ html, body {
   .editor-panel {
     flex: 1 1 auto;
     min-width: 0;
+    min-height: 0 !important;
   }
 
-  .right-panel {
-    width: 34% !important;
-    min-width: 180px !important;
-    max-width: 340px !important;
+  .android-landscape-side {
+    display: flex;
+    flex-direction: column;
+    width: 38%;
+    min-width: 180px;
+    max-width: 360px;
+    min-height: 0;
+    flex-shrink: 0;
+    border-left: 1px solid var(--border-dark, #3c3c3c);
+    overflow: hidden;
   }
 
-  .bottom-panel {
-    height: 84px;
-    min-height: 64px;
+  .android-landscape-side > .right-panel {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    flex: 1 1 55% !important;
+    min-height: 0 !important;
+  }
+
+  .android-landscape-side > .bottom-panel {
+    width: 100% !important;
+    height: auto !important;
+    flex: 1 1 45% !important;
+    min-height: 0 !important;
+    padding-left: 0;
+    padding-right: 0;
+    border-top: 1px solid var(--border-dark, #3c3c3c);
+  }
+
+  .android-landscape-side > .resize-handle-vertical {
+    height: 6px;
+    flex-shrink: 0;
   }
 
   .modal {
