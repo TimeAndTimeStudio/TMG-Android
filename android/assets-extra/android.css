@@ -130,10 +130,13 @@ html, body {
 }
 
 .tmg-fab-toggle-btn {
-  width: 34px;
-  min-width: 34px;
-  height: auto !important;
-  min-height: 36px;
+  width: 34px !important;
+  min-width: 34px !important;
+  max-width: 34px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
   align-self: stretch;
   border: none !important;
   border-left: 1px solid var(--border-dark, #3c3c3c) !important;

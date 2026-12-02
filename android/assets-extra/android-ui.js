@@ -861,10 +861,19 @@
     const ICON_EXPAND = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>';
 
     const setCollapsed = (collapsed) => {
+      const hasLeft = group.style.left && group.style.left !== 'auto';
+      const anchorRight = hasLeft ? collapseBtn.getBoundingClientRect().right : null;
+
       group.classList.toggle('collapsed', collapsed);
       collapseBtn.innerHTML = collapsed ? ICON_EXPAND : ICON_COLLAPSE;
       collapseBtn.title = collapsed ? 'Expand Toolbar' : 'Collapse Toolbar';
       collapseBtn.setAttribute('aria-label', collapseBtn.title);
+
+      if (anchorRight !== null) {
+        const w = group.offsetWidth;
+        const newLeft = Math.max(4, Math.min(window.innerWidth - w - 4, anchorRight - w));
+        group.style.left = newLeft + 'px';
+      }
       requestAnimationFrame(clampToolbarToViewport);
     };
 
