@@ -116,6 +116,8 @@ html, body {
   display: flex;
   flex-direction: row;
   align-items: stretch !important;
+  height: 44px !important;
+  box-sizing: border-box !important;
   max-width: calc(100vw - 16px);
   background: rgba(30, 30, 30, 0.94);
   border: 1px solid var(--border-dark, #3c3c3c);
@@ -133,8 +135,9 @@ html, body {
   width: 34px !important;
   min-width: 34px !important;
   max-width: 34px !important;
-  height: 44px !important;
-  min-height: 44px !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  max-height: 42px !important;
   padding: 0 !important;
   box-sizing: border-box !important;
   align-self: stretch;
@@ -143,6 +146,7 @@ html, body {
   background: var(--bg-tertiary, #333333) !important;
   color: var(--accent, #ff8c00) !important;
   flex-shrink: 0;
+  touch-action: none;
 }
 
 #tmg-fab-group.collapsed .tmg-fab-toggle-btn {

@@ -862,7 +862,7 @@
 
     const setCollapsed = (collapsed) => {
       const hasLeft = group.style.left && group.style.left !== 'auto';
-      const anchorRight = hasLeft ? collapseBtn.getBoundingClientRect().right : null;
+      const anchorRight = hasLeft ? group.getBoundingClientRect().right : null;
 
       group.classList.toggle('collapsed', collapsed);
       collapseBtn.innerHTML = collapsed ? ICON_EXPAND : ICON_COLLAPSE;
@@ -871,14 +871,58 @@
 
       if (anchorRight !== null) {
         const w = group.offsetWidth;
-        const newLeft = Math.max(4, Math.min(window.innerWidth - w - 4, anchorRight - w));
+        const newLeft = Math.round(Math.max(4, Math.min(window.innerWidth - w - 4, anchorRight - w)));
         group.style.left = newLeft + 'px';
       }
       requestAnimationFrame(clampToolbarToViewport);
     };
 
-    bindToolButton(collapseBtn, () => {
-      setCollapsed(!group.classList.contains('collapsed'));
+    // Tap to collapse/expand; when collapsed, press-and-drag moves the toolbar
+    let toggleDragging = false;
+    let toggleMoved = false;
+    let tsx = 0, tsy = 0;
+
+    collapseBtn.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      toggleDragging = false;
+      toggleMoved = false;
+      tsx = e.touches[0].clientX;
+      tsy = e.touches[0].clientY;
+    }, { passive: true });
+
+    collapseBtn.addEventListener('touchmove', (e) => {
+      if (e.touches.length !== 1) return;
+      const t = e.touches[0];
+      if (!toggleMoved && (Math.abs(t.clientX - tsx) > 6 || Math.abs(t.clientY - tsy) > 6)) {
+        toggleMoved = true;
+        if (group.classList.contains('collapsed')) {
+          toggleDragging = true;
+          startDrag(tsx, tsy);
+        }
+      }
+      if (toggleDragging) {
+        moveDrag(t.clientX, t.clientY);
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+    collapseBtn.addEventListener('touchend', (e) => {
+      if (toggleDragging) {
+        endDrag();
+        toggleDragging = false;
+        e.preventDefault();
+        return;
+      }
+      if (!toggleMoved) {
+        e.preventDefault();
+        setCollapsed(!group.classList.contains('collapsed'));
+      }
+    }, { passive: false });
+
+    collapseBtn.addEventListener('click', (e) => {
+      if (e.detail !== 0) {
+        setCollapsed(!group.classList.contains('collapsed'));
+      }
     });
 
     group.appendChild(dragHandle);
