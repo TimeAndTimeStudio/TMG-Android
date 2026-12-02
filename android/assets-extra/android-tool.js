@@ -112,7 +112,6 @@
   function boot() {
     initToolStartScreen();
     initCollapsibleSections();
-    initCollapsiblePixelSize();
     initPanelHeightResize();
   }
 

@@ -963,13 +963,24 @@
 
     document.body.appendChild(group);
 
-    // Show full toolbar in Editor, Undo/Redo only in Tools, hidden everywhere else
+    // Show full toolbar in Editor, Undo/Redo+Settings in Tools, hidden when any overlay/modal is open or elsewhere
     const syncToolbarContext = () => {
       const startScreen = document.getElementById('start-screen');
       const startVisible = startScreen && getComputedStyle(startScreen).display !== 'none';
       if (startVisible) {
         group.style.display = 'none';
         return;
+      }
+
+      // Hide toolbar when any modal or overlay is covering the screen
+      const overlays = document.querySelectorAll('.modal-overlay, .creating-overlay');
+      for (let i = 0; i < overlays.length; i++) {
+        const ov = overlays[i];
+        if (ov.id === 'tmg-custom-toolbar-modal') continue;
+        if (getComputedStyle(ov).display !== 'none') {
+          group.style.display = 'none';
+          return;
+        }
       }
 
       const docsView = document.getElementById('docs-view');
@@ -1000,6 +1011,7 @@
       const el = document.getElementById(id);
       if (el) ctxObserver.observe(el, { attributes: true, childList: true, subtree: false, attributeFilter: ['class', 'style'] });
     });
+    ctxObserver.observe(document.body, { childList: true, subtree: false });
     syncToolbarContext();
   }
 

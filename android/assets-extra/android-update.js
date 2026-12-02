@@ -35,7 +35,7 @@
       + '<div class="modal-body">' + bodyHtml + '</div>'
       + '<div class="modal-footer">'
       + '<button class="modal-btn modal-close-btn">Close</button>'
-      + (hasUpdate ? '<a class="modal-btn primary" id="tmg-update-download" href="' + escapeAttr(downloadHref) + '" style="text-decoration:none;display:inline-flex;align-items:center;">Download APK</a>' : '')
+      + (hasUpdate ? '<button type="button" class="modal-btn primary" id="tmg-update-download">Update &amp; Install</button>' : '')
       + '</div></div>';
 
     document.body.appendChild(overlay);
@@ -43,6 +43,19 @@
     overlay.querySelector('.modal-close').addEventListener('click', close);
     overlay.querySelector('.modal-close-btn').addEventListener('click', close);
     overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+
+    const dlBtn = overlay.querySelector('#tmg-update-download');
+    if (dlBtn) {
+      dlBtn.addEventListener('click', () => {
+        if (window.AndroidHost && typeof window.AndroidHost.downloadAndInstallApk === 'function') {
+          dlBtn.disabled = true;
+          dlBtn.textContent = 'Downloading...';
+          window.AndroidHost.downloadAndInstallApk(downloadHref);
+        } else {
+          window.open(downloadHref, '_blank');
+        }
+      });
+    }
   }
 
   function escapeHtml(s) {

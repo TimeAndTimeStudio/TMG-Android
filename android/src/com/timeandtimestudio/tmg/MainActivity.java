@@ -370,6 +370,88 @@ public final class MainActivity extends Activity {
                 }
             });
         }
+
+        @JavascriptInterface
+        public void downloadAndInstallApk(String apkUrl) {
+            if (apkUrl == null || apkUrl.isEmpty()) return;
+            mainHandler.post(() -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
+                    Toast.makeText(MainActivity.this, "Please allow Install Unknown Apps for TMG", Toast.LENGTH_LONG).show();
+                    try {
+                        Intent permIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
+                        permIntent.setData(Uri.parse("package:" + getPackageName()));
+                        startActivity(permIntent);
+                    } catch (Exception ignored) {}
+                    return;
+                }
+                Toast.makeText(MainActivity.this, "Downloading update...", Toast.LENGTH_SHORT).show();
+                bootExecutor.execute(() -> {
+                    android.content.pm.PackageInstaller.Session session = null;
+                    try {
+                        String currentUrl = apkUrl;
+                        HttpURLConnection conn = null;
+                        for (int hops = 0; hops < 6; hops++) {
+                            conn = (HttpURLConnection) new URL(currentUrl).openConnection();
+                            conn.setInstanceFollowRedirects(false);
+                            conn.setConnectTimeout(15000);
+                            conn.setReadTimeout(60000);
+                            conn.setRequestProperty("User-Agent", "TMG-Android");
+                            int code = conn.getResponseCode();
+                            if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                                String loc = conn.getHeaderField("Location");
+                                conn.disconnect();
+                                if (loc == null || loc.isEmpty()) break;
+                                currentUrl = new URL(new URL(currentUrl), loc).toString();
+                            } else {
+                                break;
+                            }
+                        }
+                        if (conn == null || conn.getResponseCode() < 200 || conn.getResponseCode() >= 300) {
+                            throw new Exception("HTTP " + (conn != null ? conn.getResponseCode() : -1));
+                        }
+                        android.content.pm.PackageInstaller installer = getPackageManager().getPackageInstaller();
+                        android.content.pm.PackageInstaller.SessionParams params =
+                                new android.content.pm.PackageInstaller.SessionParams(
+                                        android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL
+                                );
+                        int sessionId = installer.createSession(params);
+                        session = installer.openSession(sessionId);
+                        try (InputStream in = conn.getInputStream();
+                             OutputStream out = session.openWrite("tmg-update.apk", 0, -1)) {
+                            byte[] buf = new byte[16384];
+                            int n;
+                            while ((n = in.read(buf)) != -1) {
+                                out.write(buf, 0, n);
+                            }
+                            session.fsync(out);
+                        }
+                        conn.disconnect();
+
+                        Intent installIntent = new Intent(MainActivity.this, MainActivity.class);
+                        installIntent.setAction("com.timeandtimestudio.tmg.INSTALL_COMPLETE");
+                        int flags = android.app.PendingIntent.FLAG_UPDATE_CURRENT;
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            flags |= android.app.PendingIntent.FLAG_MUTABLE;
+                        }
+                        android.app.PendingIntent pi = android.app.PendingIntent.getActivity(
+                                MainActivity.this, sessionId, installIntent, flags
+                        );
+                        session.commit(pi.getIntentSender());
+                        session.close();
+                        session = null;
+                    } catch (Exception e) {
+                        if (session != null) {
+                            try { session.abandon(); } catch (Exception ignored) {}
+                        }
+                        mainHandler.post(() -> Toast.makeText(
+                                MainActivity.this,
+                                "Update failed: " + e.getMessage(),
+                                Toast.LENGTH_LONG
+                        ).show());
+                    }
+                });
+            });
+        }
     }
 
     @Override

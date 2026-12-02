@@ -117,24 +117,9 @@ canvas {
   transform: rotate(-90deg);
 }
 
-/* Pixel Editor: collapsible Size group */
-.tmg-size-toggle {
-  display: inline-flex !important;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
-  padding: 2px 4px;
-}
-
-.tmg-size-group.tmg-size-collapsed > :not(#size-label) {
+/* Pixel Editor: hide "Size" text label and keep slider + number clean */
+#size-label {
   display: none !important;
-}
-
-.tmg-size-group.tmg-size-collapsed .tmg-sec-chevron-wrap {
-  transform: rotate(-90deg);
 }
 
 /* Pixel Editor: Color group */

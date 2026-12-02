@@ -153,8 +153,40 @@ html, body {
   border-left: none !important;
 }
 
-#tmg-fab-group.tool-only-mode #tmg-fab-scroll > .tmg-tool-btn:not(#tmg-undo-btn):not(#tmg-redo-btn) {
+#tmg-fab-group.tool-only-mode #tmg-fab-scroll > .tmg-tool-btn:not(#tmg-undo-btn):not(#tmg-redo-btn):not(#tmg-custom-btn) {
   display: none !important;
+}
+
+/* Custom orange/dark range sliders in Customize Toolbar modal */
+#tmg-custom-toolbar-modal input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  min-height: 6px !important;
+  background: var(--bg-tertiary, #333333);
+  border: 1px solid var(--border-dark, #3c3c3c);
+  border-radius: 0;
+  outline: none;
+}
+
+#tmg-custom-toolbar-modal input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  background: var(--accent, #ff8c00);
+  border: 1px solid #1e1e1e;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+#tmg-custom-toolbar-modal input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  background: var(--accent, #ff8c00);
+  border: 1px solid #1e1e1e;
+  border-radius: 0;
+  cursor: pointer;
 }
 
 #tmg-fab-drag {
