@@ -1118,7 +1118,7 @@
     item.id = 'tmg-export-zip-btn';
     item.className = 'dropdown-item';
     item.textContent = 'Export .zip';
-    item.addEventListener('click', () => {
+    item.addEventListener('click', async () => {
       fileMenu.style.display = 'none';
       const project = window.currentProjectPath;
       if (!project) {
@@ -1127,7 +1127,26 @@
         }
         return;
       }
-      const projName = (project.split(/[\\/]/).filter(Boolean).pop() || 'project') + '.zip';
+      try {
+        const distPath = project.replace(/[\\/]+$/, '') + '/dist';
+        const checkResp = await fetch('/api/path-exists', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ paths: [distPath] })
+        });
+        const checkData = await checkResp.json();
+        const exists = Array.isArray(checkData.results) && checkData.results[0] && checkData.results[0].exists;
+        if (!exists) {
+          const msg = 'No dist folder found. Please build the project first (Run > Build).';
+          if (typeof window.showErrorOverlay === 'function') {
+            window.showErrorOverlay('Export .zip', msg);
+          } else {
+            alert(msg);
+          }
+          return;
+        }
+      } catch (_) {}
+      const projName = (project.split(/[\\/]/).filter(Boolean).pop() || 'project') + '-dist.zip';
       const url = new URL('/api/project/export-zip?project=' + encodeURIComponent(project), window.location.origin).href;
       if (window.AndroidHost && typeof window.AndroidHost.exportProjectZip === 'function') {
         window.AndroidHost.exportProjectZip(url, projName);

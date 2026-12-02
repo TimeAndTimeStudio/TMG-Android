@@ -317,8 +317,13 @@ public final class ApiRouter {
 
         if ("/api/project/export-zip".equals(p) && "GET".equals(m)) {
             String root = requireProject(req.queryParams.get("project"));
-            File projectDir = new File(root);
-            byte[] zipBytes = zipProjectDir(projectDir);
+            File distDir = new File(new File(root), "dist");
+            File[] distFiles = distDir.listFiles();
+            if (!distDir.exists() || !distDir.isDirectory() || distFiles == null || distFiles.length == 0) {
+                res.sendError(400, "No dist folder found. Please build the project first (Run > Build).");
+                return;
+            }
+            byte[] zipBytes = zipProjectDir(distDir);
             res.sendBytes(200, "application/zip", zipBytes, "no-store");
             return;
         }

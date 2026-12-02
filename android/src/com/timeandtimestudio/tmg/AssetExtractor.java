@@ -23,17 +23,17 @@ public final class AssetExtractor {
     public AssetExtractor(Context context) {
         File filesDir = context.getFilesDir();
         this.assetsDir = new File(filesDir, "tmg-assets");
-        this.dataDir = new File(filesDir, "tmg-home");
         File docsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS);
         this.projectsDir = new File(docsDir != null ? docsDir : filesDir, "TMG");
+        this.dataDir = new File(this.projectsDir, ".tmg-data");
     }
 
     public void prepare(Context context) throws IOException {
-        if (!dataDir.exists() && !dataDir.mkdirs()) {
-            throw new IOException("Failed to create data directory: " + dataDir);
-        }
         if (!projectsDir.exists()) {
             projectsDir.mkdirs();
+        }
+        if (!dataDir.exists()) {
+            dataDir.mkdirs();
         }
 
         AssetManager am = context.getAssets();
