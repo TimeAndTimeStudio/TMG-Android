@@ -631,3 +631,30 @@ body.android-tool-fullscreen #editor-panel {
     min-height: 34px;
   }
 }
+
+/* Dedicated Spotify bar placed above the status/path bar in portrait or narrow screens */
+.android-spotify-bar {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 2px 8px;
+  background: var(--bg-secondary, #252526);
+  border-top: 1px solid var(--border-dark, #3c3c3c);
+  color: var(--text-secondary, #ccc);
+  font-size: 11px;
+  flex-shrink: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.android-spotify-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.android-spotify-bar .status-bar-item {
+  flex-shrink: 0;
+}

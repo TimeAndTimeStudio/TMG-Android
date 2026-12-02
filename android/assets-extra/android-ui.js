@@ -155,6 +155,43 @@
       if (bottomPanel.parentElement !== app) app.insertBefore(bottomPanel, statusBar);
       if (sideCol) sideCol.remove();
     }
+
+    syncSpotifyBar(app, statusBar);
+  }
+
+  function syncSpotifyBar(app, statusBar) {
+    if (!app || !statusBar) return;
+    const ids = ['spotify-controls', 'status-spotify', 'spotify-fav', 'spotify-music', 'spotify-logout'];
+    const els = ids.map((id) => document.getElementById(id)).filter(Boolean);
+    if (!els.length) return;
+
+    const useSeparateBar = !isLandscapePhone() || window.innerWidth < 680;
+    let spBar = document.getElementById('android-spotify-bar');
+
+    if (useSeparateBar) {
+      if (!spBar) {
+        spBar = document.createElement('div');
+        spBar.id = 'android-spotify-bar';
+        spBar.className = 'android-spotify-bar';
+        app.insertBefore(spBar, statusBar);
+      }
+      spBar.style.display = 'flex';
+      els.forEach((el) => {
+        if (el.parentElement !== spBar) spBar.appendChild(el);
+      });
+    } else {
+      const clock = document.getElementById('status-clock');
+      els.forEach((el) => {
+        if (el.parentElement !== statusBar) {
+          if (clock && clock.parentElement === statusBar) {
+            statusBar.insertBefore(el, clock);
+          } else {
+            statusBar.appendChild(el);
+          }
+        }
+      });
+      if (spBar) spBar.style.display = 'none';
+    }
   }
 
   function setupTouchResize() {
