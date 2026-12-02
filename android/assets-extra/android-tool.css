@@ -212,3 +212,29 @@ canvas {
   background: transparent !important;
   background-color: transparent !important;
 }
+
+/* Tile Map & Tile Set status bar: keep zoom controls aligned to the right in portrait & landscape */
+.tm-status {
+  display: flex !important;
+  align-items: center !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  gap: 6px;
+}
+
+.tm-status .tm-status-hint {
+  display: none !important;
+}
+
+.tm-status #btnZoomOut,
+.tm-status #zoomOut {
+  margin-left: auto !important;
+}
+
+.tm-status #btnZoomOut,
+.tm-status #btnZoomIn,
+.tm-status #zoomOut,
+.tm-status #zoomIn,
+.tm-status #zoomValue {
+  flex-shrink: 0 !important;
+}
