@@ -153,6 +153,10 @@ html, body {
   border-left: none !important;
 }
 
+#tmg-fab-group.tool-only-mode #tmg-fab-scroll > .tmg-tool-btn:not(#tmg-undo-btn):not(#tmg-redo-btn) {
+  display: none !important;
+}
+
 #tmg-fab-drag {
   width: 30px;
   height: auto !important;

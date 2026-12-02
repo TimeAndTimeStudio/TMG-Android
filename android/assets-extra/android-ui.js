@@ -616,6 +616,29 @@
     };
 
     // Undo & Redo
+    const dispatchToolUndoRedo = (isRedo) => {
+      const docsView = document.getElementById('docs-view');
+      const frame = docsView && docsView.querySelector('iframe[src*="/tool/"]');
+      if (!frame || !frame.contentDocument) return false;
+      const doc = frame.contentDocument;
+      const btn = isRedo
+        ? (doc.getElementById('btn-redo') || doc.getElementById('btnRedo'))
+        : (doc.getElementById('btn-undo') || doc.getElementById('btnUndo'));
+      if (btn) {
+        btn.click();
+        return true;
+      }
+      if (frame.contentWindow) {
+        doc.dispatchEvent(new KeyboardEvent('keydown', {
+          key: isRedo ? 'y' : 'z',
+          ctrlKey: true,
+          bubbles: true
+        }));
+        return true;
+      }
+      return false;
+    };
+
     const undoBtn = makeBtn(
       'tmg-undo-btn',
       'Undo',
@@ -623,6 +646,7 @@
       true
     );
     bindToolButton(undoBtn, () => {
+      if (group.classList.contains('tool-only-mode') && dispatchToolUndoRedo(false)) return;
       if (window.editor && typeof window.editor.undo === 'function') window.editor.undo();
       else document.execCommand('undo');
     });
@@ -634,6 +658,7 @@
       true
     );
     bindToolButton(redoBtn, () => {
+      if (group.classList.contains('tool-only-mode') && dispatchToolUndoRedo(true)) return;
       if (window.editor && typeof window.editor.redo === 'function') window.editor.redo();
       else document.execCommand('redo');
     });
@@ -937,6 +962,45 @@
     setCollapsed(true);
 
     document.body.appendChild(group);
+
+    // Show full toolbar in Editor, Undo/Redo only in Tools, hidden everywhere else
+    const syncToolbarContext = () => {
+      const startScreen = document.getElementById('start-screen');
+      const startVisible = startScreen && getComputedStyle(startScreen).display !== 'none';
+      if (startVisible) {
+        group.style.display = 'none';
+        return;
+      }
+
+      const docsView = document.getElementById('docs-view');
+      const docsActive = docsView && (docsView.classList.contains('active') || docsView.style.display === 'block' || docsView.style.display === 'flex');
+      if (docsActive) {
+        const hasToolFrame = !!docsView.querySelector('iframe[src*="/tool/"]');
+        if (hasToolFrame) {
+          group.classList.add('tool-only-mode');
+          group.style.display = 'flex';
+        } else {
+          group.style.display = 'none';
+        }
+        return;
+      }
+
+      const editorWrapper = document.getElementById('editor-wrapper');
+      const editorActive = editorWrapper && editorWrapper.classList.contains('active');
+      if (editorActive) {
+        group.classList.remove('tool-only-mode');
+        group.style.display = 'flex';
+      } else {
+        group.style.display = 'none';
+      }
+    };
+
+    const ctxObserver = new MutationObserver(syncToolbarContext);
+    ['start-screen', 'docs-view', 'editor-wrapper'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) ctxObserver.observe(el, { attributes: true, childList: true, subtree: false, attributeFilter: ['class', 'style'] });
+    });
+    syncToolbarContext();
   }
 
   function patchSpotifyWindowOpen() {
