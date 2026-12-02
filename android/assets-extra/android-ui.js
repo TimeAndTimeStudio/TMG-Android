@@ -1013,6 +1013,23 @@
     });
     ctxObserver.observe(document.body, { childList: true, subtree: false });
     syncToolbarContext();
+
+    // Auto-scroll active parameter in signature help widget
+    const sigWidget = document.getElementById('signature-widget');
+    if (sigWidget) {
+      const scrollActiveSig = () => {
+        const active = sigWidget.querySelector('.sig-param-active, .active, b, strong');
+        if (active && typeof active.scrollIntoView === 'function') {
+          active.scrollIntoView({ inline: 'center', block: 'nearest' });
+        }
+      };
+      new MutationObserver(scrollActiveSig).observe(sigWidget, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['class', 'style']
+      });
+    }
   }
 
   function patchSpotifyWindowOpen() {

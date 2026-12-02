@@ -420,10 +420,33 @@ body.android-tool-fullscreen #android-landscape-side {
 }
 
 body.android-tool-fullscreen #editor-panel {
-  flex: 1 1 100% !important;
+  flex: 1 1 auto !important;
   width: 100% !important;
-  height: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
   max-width: none !important;
+}
+
+/* Signature help widget: dock at bottom and scroll horizontally without overflowing screen */
+#signature-widget {
+  position: fixed !important;
+  left: 8px !important;
+  right: 8px !important;
+  top: auto !important;
+  bottom: 78px !important;
+  width: auto !important;
+  max-width: calc(100vw - 16px) !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  white-space: nowrap !important;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  z-index: 4800 !important;
+  box-sizing: border-box !important;
+}
+
+#signature-widget::-webkit-scrollbar {
+  display: none;
 }
 
 /* Touch-friendly resize handles */
