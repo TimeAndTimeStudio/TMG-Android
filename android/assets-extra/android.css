@@ -450,12 +450,12 @@ body.android-tool-fullscreen #editor-panel {
 }
 
 @media (pointer: coarse) {
-  .explorer-item,
+  .explorer-item-row,
   .dropdown-item,
   .editor-tab,
   .right-tab,
   .bottom-tab {
-    min-height: 38px;
+    min-height: 36px;
     display: flex;
     align-items: center;
   }
