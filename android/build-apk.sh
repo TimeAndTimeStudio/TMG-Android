@@ -154,7 +154,11 @@ else
       "$SCRIPT_DIR/gen-keystore.sh" --release
     fi
     source <(sed -E 's/^([^=]+)=(.*)$/\1="\2"/' "$PROPS_FILE")
-    KS_FILE="$storeFile"
+    if [[ "$storeFile" = /* ]]; then
+      KS_FILE="$storeFile"
+    else
+      KS_FILE="$ROOT_DIR/$storeFile"
+    fi
     KS_ALIAS="$keyAlias"
     STORE_PASS="$storePassword"
     KEY_PASS="$keyPassword"

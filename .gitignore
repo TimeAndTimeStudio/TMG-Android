@@ -4,10 +4,7 @@ node_modules/
 *.tgz
 .DS_Store
 android/build/
-android/keystore/
+android/keystore/tmg-debug.p12
 android/.sdk/
-*.p12
 *.jks
-*.keystore
-keystore.properties
 dist/
