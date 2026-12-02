@@ -107,37 +107,68 @@ html, body {
   overflow-wrap: normal !important;
 }
 
-/* Floating Corner Controls (Keyboard Toggle + Rotate Screen) */
+/* Draggable Square Floating Toolbar with Horizontal Scrollbar */
 #tmg-fab-group {
   position: fixed;
-  right: 10px;
-  bottom: 30px;
+  right: 8px;
+  bottom: 28px;
   z-index: 5000;
   display: flex;
   flex-direction: row;
-  gap: 8px;
+  align-items: center;
+  max-width: calc(100vw - 16px);
+  background: rgba(30, 30, 30, 0.92);
+  border: 1px solid var(--border-dark, #3c3c3c);
+  border-radius: 4px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
 }
 
-#tmg-tab-btn,
-#tmg-kbd-btn,
-#tmg-rotate-btn {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+#tmg-fab-drag {
+  width: 22px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary, #969696);
+  background: var(--bg-tertiary, #333333);
+  border-right: 1px solid var(--border-dark, #3c3c3c);
+  flex-shrink: 0;
+  touch-action: none;
+  cursor: move;
+}
+
+#tmg-fab-scroll {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  max-width: min(230px, calc(100vw - 44px));
+}
+
+#tmg-fab-scroll::-webkit-scrollbar {
+  height: 3px;
+}
+#tmg-fab-scroll::-webkit-scrollbar-thumb {
+  background: var(--accent, #ff8c00);
+}
+
+.tmg-tool-btn {
+  width: 32px;
+  height: 30px;
+  border-radius: 3px;
   border: 1px solid var(--border-dark, #3c3c3c);
-  background: rgba(37, 37, 38, 0.88);
+  background: var(--bg-secondary, #252526);
   color: var(--accent, #ff8c00);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  flex-shrink: 0;
   cursor: pointer;
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  font-family: 'Kanit', sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.3px;
 }
 
 #tmg-kbd-btn.active {
@@ -146,10 +177,9 @@ html, body {
   border-color: var(--accent, #ff8c00);
 }
 
-#tmg-tab-btn:active,
-#tmg-kbd-btn:active,
-#tmg-rotate-btn:active {
+.tmg-tool-btn:active {
   transform: scale(0.92);
+  background: var(--bg-active, #37373d);
 }
 
 /* Fullscreen mode when Pixel / Map / Tileset Tool tab is open */

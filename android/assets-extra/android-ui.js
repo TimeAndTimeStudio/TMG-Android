@@ -257,16 +257,96 @@
     update();
   }
 
-  function insertEditorTab() {
+  function insertEditorText(text) {
     const editor = document.getElementById('code-editor');
     if (!editor) return;
     const start = editor.selectionStart != null ? editor.selectionStart : editor.value.length;
     const end = editor.selectionEnd != null ? editor.selectionEnd : start;
-    const indent = '  ';
-    editor.value = editor.value.slice(0, start) + indent + editor.value.slice(end);
-    editor.selectionStart = editor.selectionEnd = start + indent.length;
+    editor.value = editor.value.slice(0, start) + text + editor.value.slice(end);
+    editor.selectionStart = editor.selectionEnd = start + text.length;
     editor.dispatchEvent(new Event('input', { bubbles: true }));
     editor.focus();
+  }
+
+  function insertEditorEnter() {
+    const editor = document.getElementById('code-editor');
+    if (!editor) return;
+    const start = editor.selectionStart != null ? editor.selectionStart : editor.value.length;
+    const lineStart = editor.value.lastIndexOf('\n', start - 1) + 1;
+    const curLine = editor.value.slice(lineStart, start);
+    const indentMatch = curLine.match(/^[ \t]*/);
+    const indent = indentMatch ? indentMatch[0] : '';
+    insertEditorText('\n' + indent);
+  }
+
+  function indentLines(add) {
+    const editor = document.getElementById('code-editor');
+    if (!editor) return;
+    const val = editor.value;
+    const selStart = editor.selectionStart != null ? editor.selectionStart : 0;
+    const selEnd = editor.selectionEnd != null ? editor.selectionEnd : selStart;
+    const lineStart = val.lastIndexOf('\n', selStart - 1) + 1;
+    let lineEnd = val.indexOf('\n', selEnd);
+    if (lineEnd === -1) lineEnd = val.length;
+
+    const block = val.slice(lineStart, lineEnd);
+    const lines = block.split('\n');
+    let firstDelta = 0;
+    let totalDelta = 0;
+    const updated = lines.map((line, idx) => {
+      if (add) {
+        if (idx === 0) firstDelta = 2;
+        totalDelta += 2;
+        return '  ' + line;
+      } else {
+        if (line.startsWith('  ')) {
+          if (idx === 0) firstDelta = -2;
+          totalDelta -= 2;
+          return line.slice(2);
+        } else if (line.startsWith('\t') || line.startsWith(' ')) {
+          if (idx === 0) firstDelta = -1;
+          totalDelta -= 1;
+          return line.slice(1);
+        }
+        return line;
+      }
+    }).join('\n');
+
+    editor.value = val.slice(0, lineStart) + updated + val.slice(lineEnd);
+    editor.selectionStart = Math.max(lineStart, selStart + firstDelta);
+    editor.selectionEnd = Math.max(editor.selectionStart, selEnd + totalDelta);
+    editor.dispatchEvent(new Event('input', { bubbles: true }));
+    editor.focus();
+  }
+
+  function selectCurrentLineOrExpand() {
+    const editor = document.getElementById('code-editor');
+    if (!editor) return;
+    const val = editor.value;
+    const s = editor.selectionStart || 0;
+    const e = editor.selectionEnd || s;
+    const lineStart = val.lastIndexOf('\n', s - 1) + 1;
+    let lineEnd = val.indexOf('\n', e);
+    if (lineEnd === -1) lineEnd = val.length;
+    if (s === lineStart && e === lineEnd && val.length > 0) {
+      editor.selectionStart = 0;
+      editor.selectionEnd = val.length;
+    } else {
+      editor.selectionStart = lineStart;
+      editor.selectionEnd = lineEnd;
+    }
+    editor.focus();
+  }
+
+  function bindToolButton(btn, fn) {
+    btn.addEventListener('mousedown', (e) => e.preventDefault());
+    btn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      fn();
+    }, { passive: false });
+    btn.addEventListener('click', (e) => {
+      if (e.detail !== 0) fn();
+    });
   }
 
   function createFloatingControls() {
@@ -275,54 +355,157 @@
     const group = document.createElement('div');
     group.id = 'tmg-fab-group';
 
-    const tabBtn = document.createElement('button');
-    tabBtn.id = 'tmg-tab-btn';
-    tabBtn.type = 'button';
-    tabBtn.title = 'Insert Tab (2 spaces)';
-    tabBtn.setAttribute('aria-label', 'Tab');
-    tabBtn.textContent = 'TAB';
-    tabBtn.addEventListener('mousedown', (e) => e.preventDefault());
-    tabBtn.addEventListener('touchstart', (e) => {
+    // Drag handle to move the square toolbar anywhere on screen
+    const dragHandle = document.createElement('div');
+    dragHandle.id = 'tmg-fab-drag';
+    dragHandle.title = 'Drag Toolbar';
+    dragHandle.innerHTML =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">'
+      + '<circle cx="9" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/>'
+      + '<circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/>'
+      + '<circle cx="9" cy="18" r="1.8"/><circle cx="15" cy="18" r="1.8"/>'
+      + '</svg>';
+
+    let dragging = false;
+    let offX = 0, offY = 0;
+    const startDrag = (clientX, clientY) => {
+      const r = group.getBoundingClientRect();
+      dragging = true;
+      offX = clientX - r.left;
+      offY = clientY - r.top;
+      group.style.right = 'auto';
+      group.style.bottom = 'auto';
+      group.style.left = r.left + 'px';
+      group.style.top = r.top + 'px';
+    };
+    const moveDrag = (clientX, clientY) => {
+      if (!dragging) return;
+      const w = group.offsetWidth;
+      const h = group.offsetHeight;
+      const x = Math.max(4, Math.min(window.innerWidth - w - 4, clientX - offX));
+      const y = Math.max(4, Math.min(window.innerHeight - h - 4, clientY - offY));
+      group.style.left = x + 'px';
+      group.style.top = y + 'px';
+    };
+    const endDrag = () => { dragging = false; };
+
+    dragHandle.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      startDrag(e.touches[0].clientX, e.touches[0].clientY);
       e.preventDefault();
-      insertEditorTab();
     }, { passive: false });
-    tabBtn.addEventListener('click', (e) => {
-      if (e.detail !== 0) insertEditorTab();
+    window.addEventListener('touchmove', (e) => {
+      if (!dragging || e.touches.length !== 1) return;
+      moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+      e.preventDefault();
+    }, { passive: false });
+    window.addEventListener('touchend', endDrag);
+    dragHandle.addEventListener('mousedown', (e) => { startDrag(e.clientX, e.clientY); e.preventDefault(); });
+    window.addEventListener('mousemove', (e) => { if (dragging) moveDrag(e.clientX, e.clientY); });
+    window.addEventListener('mouseup', endDrag);
+
+    // Horizontally scrollable button tray
+    const scrollBox = document.createElement('div');
+    scrollBox.id = 'tmg-fab-scroll';
+
+    const makeBtn = (id, title, htmlOrText, isHtml) => {
+      const b = document.createElement('button');
+      b.id = id;
+      b.type = 'button';
+      b.className = 'tmg-tool-btn';
+      b.title = title;
+      b.setAttribute('aria-label', title);
+      if (isHtml) b.innerHTML = htmlOrText;
+      else b.textContent = htmlOrText;
+      return b;
+    };
+
+    // Outdent line (remove tab) - left arrow icon
+    const outdentBtn = makeBtn(
+      'tmg-outdent-btn',
+      'Remove Tab (Outdent Line)',
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="11 18 5 12 11 6"/></svg>',
+      true
+    );
+    bindToolButton(outdentBtn, () => indentLines(false));
+
+    // Indent line (add tab) - right arrow icon
+    const indentBtn = makeBtn(
+      'tmg-indent-btn',
+      'Add Tab (Indent Line)',
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg>',
+      true
+    );
+    bindToolButton(indentBtn, () => indentLines(true));
+
+    // Enter (new line with auto-indent)
+    const enterBtn = makeBtn(
+      'tmg-enter-btn',
+      'Enter (New Line)',
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg>',
+      true
+    );
+    bindToolButton(enterBtn, insertEditorEnter);
+
+    // Custom crop / select line (tap again for select all)
+    const selectBtn = makeBtn(
+      'tmg-select-btn',
+      'Select Line / All',
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>',
+      true
+    );
+    bindToolButton(selectBtn, selectCurrentLineOrExpand);
+
+    // Copy selected text
+    const copyBtn = makeBtn(
+      'tmg-copy-btn',
+      'Copy Selection',
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+      true
+    );
+    bindToolButton(copyBtn, () => {
+      const ed = document.getElementById('code-editor');
+      if (!ed) return;
+      const txt = ed.value.slice(ed.selectionStart || 0, ed.selectionEnd || 0);
+      if (txt && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).catch(() => {});
+      } else {
+        document.execCommand('copy');
+      }
     });
 
-    const kbdBtn = document.createElement('button');
-    kbdBtn.id = 'tmg-kbd-btn';
-    kbdBtn.type = 'button';
-    kbdBtn.title = 'Toggle Keyboard';
-    kbdBtn.setAttribute('aria-label', 'Toggle Keyboard');
-    kbdBtn.innerHTML =
-      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
-      + '<rect x="2" y="4" width="20" height="16" rx="2"/>'
-      + '<path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/>'
-      + '</svg>';
+    // Keyboard toggle
+    const kbdBtn = makeBtn(
+      'tmg-kbd-btn',
+      'Toggle Keyboard',
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>',
+      true
+    );
     kbdBtn.addEventListener('click', toggleKeyboard);
 
-    const rotBtn = document.createElement('button');
-    rotBtn.id = 'tmg-rotate-btn';
-    rotBtn.type = 'button';
-    rotBtn.title = 'Rotate Screen';
-    rotBtn.setAttribute('aria-label', 'Rotate Screen');
-    rotBtn.innerHTML =
-      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
-      + '<path d="M21 12a9 9 0 0 1-9 9c-2.5 0-4.8-1-6.4-2.6L3 16"/>'
-      + '<path d="M3 21v-5h5"/>'
-      + '<path d="M3 12a9 9 0 0 1 9-9c2.5 0 4.8 1 6.4 2.6L21 8"/>'
-      + '<path d="M21 3v5h-5"/>'
-      + '</svg>';
+    // Rotate screen
+    const rotBtn = makeBtn(
+      'tmg-rotate-btn',
+      'Rotate Screen',
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-9 9c-2.5 0-4.8-1-6.4-2.6L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 9-9c2.5 0 4.8 1 6.4 2.6L21 8"/><path d="M21 3v5h-5"/></svg>',
+      true
+    );
     rotBtn.addEventListener('click', () => {
       if (window.AndroidHost && typeof window.AndroidHost.toggleOrientation === 'function') {
         window.AndroidHost.toggleOrientation();
       }
     });
 
-    group.appendChild(tabBtn);
-    group.appendChild(kbdBtn);
-    group.appendChild(rotBtn);
+    scrollBox.appendChild(outdentBtn);
+    scrollBox.appendChild(indentBtn);
+    scrollBox.appendChild(enterBtn);
+    scrollBox.appendChild(selectBtn);
+    scrollBox.appendChild(copyBtn);
+    scrollBox.appendChild(kbdBtn);
+    scrollBox.appendChild(rotBtn);
+
+    group.appendChild(dragHandle);
+    group.appendChild(scrollBox);
     document.body.appendChild(group);
   }
 
