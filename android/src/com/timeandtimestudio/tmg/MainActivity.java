@@ -455,6 +455,29 @@ public final class MainActivity extends Activity {
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        handleInstallIntent(intent);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void handleInstallIntent(Intent intent) {
+        if (intent == null || !"com.timeandtimestudio.tmg.INSTALL_COMPLETE".equals(intent.getAction())) return;
+        int status = intent.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -999);
+        if (status == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            Intent confirmIntent = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+            if (confirmIntent != null) {
+                startActivity(confirmIntent);
+            }
+        } else if (status == android.content.pm.PackageInstaller.STATUS_SUCCESS) {
+            Toast.makeText(this, "Update installed!", Toast.LENGTH_SHORT).show();
+        } else if (status != -999) {
+            String msg = intent.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE);
+            Toast.makeText(this, "Install failed: " + (msg != null ? msg : status), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
     protected void onDestroy() {
         if (httpServer != null) {
             httpServer.stop();
