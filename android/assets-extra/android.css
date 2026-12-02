@@ -777,20 +777,30 @@ body.android-tool-fullscreen #editor-panel {
   background-color: transparent !important;
 }
 
-/* Allow horizontal scrolling on Docs top menu/nav bars */
+/* Allow horizontal scrolling on Docs top menu/topic bars */
+#docs-view .docs-topic-bar,
 #docs-view header,
 #docs-view nav,
 #docs-view .docs-header,
 #docs-view .docs-nav,
 #docs-view .docs-tabs,
 #docs-view .docs-toc {
+  display: flex !important;
+  flex-wrap: nowrap !important;
   overflow-x: auto !important;
   overflow-y: hidden !important;
   white-space: nowrap !important;
+  gap: 6px;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 }
 
+#docs-view .docs-topic-bar > * {
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+}
+
+#docs-view .docs-topic-bar::-webkit-scrollbar,
 #docs-view header::-webkit-scrollbar,
 #docs-view nav::-webkit-scrollbar,
 #docs-view .docs-header::-webkit-scrollbar,
