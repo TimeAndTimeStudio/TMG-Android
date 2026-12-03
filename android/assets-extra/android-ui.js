@@ -1076,10 +1076,19 @@
     ctxObserver.observe(document.body, { childList: true, subtree: false });
     syncToolbarContext();
 
-    // Auto-scroll active parameter in signature help widget
+    // Auto-scroll active parameter in signature help widget & keep it above soft keyboard
     const sigWidget = document.getElementById('signature-widget');
     if (sigWidget) {
+      const updateSigBottom = () => {
+        const vv = window.visualViewport;
+        if (vv) {
+          const kbHeight = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+          const bottomPx = kbHeight > 40 ? (kbHeight + 8) : 78;
+          sigWidget.style.setProperty('bottom', bottomPx + 'px', 'important');
+        }
+      };
       const scrollActiveSig = () => {
+        updateSigBottom();
         const active = sigWidget.querySelector('.sig-param-active, .active, b, strong');
         if (active && typeof active.scrollIntoView === 'function') {
           active.scrollIntoView({ inline: 'center', block: 'nearest' });
@@ -1091,6 +1100,11 @@
         attributes: true,
         attributeFilter: ['class', 'style']
       });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', updateSigBottom);
+        window.visualViewport.addEventListener('scroll', updateSigBottom);
+      }
+      updateSigBottom();
     }
 
     // Blocking storage permission modal with only 2 buttons: Open Settings & Restart App
