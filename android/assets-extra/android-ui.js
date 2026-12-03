@@ -14,9 +14,17 @@
     return false;
   }
 
+  // Inputs in dialogs / Open-New start screens must always allow the keyboard;
+  // only the code editor and editor-side fields stay behind the keyboard toggle.
+  function isKeyboardExempt(el) {
+    return !!(el && el.closest && el.closest(
+      '.modal-overlay, .modal, #start-screen, .start-screen, #tmg-tool-start-screen, .tmg-tool-start-screen, [data-keyboard="allow"]'
+    ));
+  }
+
   function applyKeyboardLockToElement(el) {
     if (!isTextInput(el)) return;
-    const mode = keyboardEnabled ? 'text' : 'none';
+    const mode = (keyboardEnabled || isKeyboardExempt(el)) ? 'text' : 'none';
     el.setAttribute('inputmode', mode);
     el.inputMode = mode;
   }
@@ -48,6 +56,12 @@
     document.addEventListener('focusin', (e) => {
       if (!isTextInput(e.target)) return;
       applyKeyboardLockToElement(e.target);
+      if (isKeyboardExempt(e.target)) {
+        if (window.AndroidHost && typeof window.AndroidHost.setKeyboardVisible === 'function') {
+          window.AndroidHost.setKeyboardVisible(true);
+        }
+        return;
+      }
       if (!keyboardEnabled && window.AndroidHost && typeof window.AndroidHost.setKeyboardVisible === 'function') {
         window.AndroidHost.setKeyboardVisible(false);
       }
