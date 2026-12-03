@@ -93,16 +93,34 @@
     const openBtn = document.getElementById('tmg-tool-start-open');
     const newBtn = document.getElementById('tmg-tool-start-new');
 
+    const watchDialogConfirm = () => {
+      const onDocClick = (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest('button, .open-item, .file-item, li') : null;
+        if (!btn || screen.contains(btn)) return;
+        const txt = (btn.textContent || '').trim().toLowerCase();
+        if (txt === 'cancel' || txt === 'close' || txt === '×' || btn.classList.contains('modal-close')) {
+          screen.style.display = 'flex';
+          document.removeEventListener('click', onDocClick, true);
+          return;
+        }
+        if (btn.classList.contains('primary') || /create|open|ok|load|new|confirm/.test(txt) || btn.classList.contains('open-item')) {
+          screen.style.display = 'none';
+          document.removeEventListener('click', onDocClick, true);
+        }
+      };
+      document.addEventListener('click', onDocClick, true);
+    };
+
     if (openBtn) {
       openBtn.addEventListener('click', () => {
-        screen.style.display = 'none';
+        watchDialogConfirm();
         const target = document.getElementById('btnOpenMap') || document.getElementById('openSheet');
         if (target) target.click();
       });
     }
     if (newBtn) {
       newBtn.addEventListener('click', () => {
-        screen.style.display = 'none';
+        watchDialogConfirm();
         const target = document.getElementById('btnNewMap') || document.getElementById('newSheet');
         if (target) target.click();
       });

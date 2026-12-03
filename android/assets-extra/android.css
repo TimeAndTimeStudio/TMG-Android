@@ -835,8 +835,22 @@ body.android-kb-open .syntax-overlay {
   background-color: transparent !important;
 }
 
-/* Allow horizontal scrolling on Docs top menu/topic bars */
-#docs-view .docs-topic-bar,
+/* Docs topic bar: wrap cleanly and keep overflow visible so dropdowns are never clipped */
+#docs-view .docs-topic-bar {
+  position: relative !important;
+  z-index: 50 !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  overflow: visible !important;
+  gap: 6px;
+}
+
+#docs-view .docs-topic-bar > * {
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Allow horizontal scrolling on other Docs nav bars */
 #docs-view header,
 #docs-view nav,
 #docs-view .docs-header,
@@ -851,11 +865,6 @@ body.android-kb-open .syntax-overlay {
   gap: 6px;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
-}
-
-#docs-view .docs-topic-bar > * {
-  flex-shrink: 0 !important;
-  white-space: nowrap !important;
 }
 
 #docs-view .docs-topic-bar::-webkit-scrollbar,
