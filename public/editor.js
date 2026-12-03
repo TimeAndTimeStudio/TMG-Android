@@ -252,8 +252,9 @@
     
     saveUndoState();
     
+    const TAB = '     '; // 5 spaces
     if (start === end) {
-      const spaces = '  ';
+      const spaces = TAB;
       editor.value = value.substring(0, start) + spaces + value.substring(start);
       editor.setSelectionRange(start + spaces.length, start + spaces.length);
     } else {
@@ -271,10 +272,11 @@
       let totalShift = 0;
       for (let i = startLine; i <= endLine; i++) {
         if (direction > 0) {
-          lines[i] = '  ' + lines[i];
-          totalShift += 2;
+          lines[i] = TAB + lines[i];
+          totalShift += TAB.length;
         } else {
-          const removed = lines[i].substring(0, 2) === '  ' ? 2 : 0;
+          const lead = (lines[i].match(/^ */) || [''])[0].length;
+          const removed = Math.min(lead, TAB.length);
           lines[i] = lines[i].substring(removed);
           totalShift -= removed;
         }

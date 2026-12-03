@@ -368,14 +368,16 @@
     let totalDelta = 0;
     const updated = lines.map((line, idx) => {
       if (add) {
-        if (idx === 0) firstDelta = 2;
-        totalDelta += 2;
-        return '  ' + line;
+        if (idx === 0) firstDelta = 5;
+        totalDelta += 5;
+        return '     ' + line;
       } else {
-        if (line.startsWith('  ')) {
-          if (idx === 0) firstDelta = -2;
-          totalDelta -= 2;
-          return line.slice(2);
+        const lead = (line.match(/^ */) || [''])[0].length;
+        if (lead >= 2) {
+          const n = Math.min(lead, 5);
+          if (idx === 0) firstDelta = -n;
+          totalDelta -= n;
+          return line.slice(n);
         } else if (line.startsWith('\t') || line.startsWith(' ')) {
           if (idx === 0) firstDelta = -1;
           totalDelta -= 1;

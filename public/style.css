@@ -1288,22 +1288,22 @@ input, textarea {
   line-height: inherit;
 }
 
-.hl-keyword { color: #ff8c00; font-weight: bold; }
+.hl-keyword { color: #ff8c00; font-weight: normal; text-shadow: 0.4px 0 0 currentColor; }
 .hl-builtin { color: #ffb03b; }
 .hl-string { color: #6dff8f; }
 .hl-number { color: #4dc9f6; }
-.hl-comment { color: #604830; font-style: italic; }
+.hl-comment { color: #604830; font-style: normal; }
 .hl-boolean { color: #c084fc; }
 .hl-function { color: #ffd23b; }
 .hl-ident { color: var(--text-primary); }
 .hl-operator { color: #ff6b6b; }
 .hl-bracket { color: #a08060; }
-.hl-tag { color: #ff8c00; font-weight: bold; }
+.hl-tag { color: #ff8c00; font-weight: normal; text-shadow: 0.4px 0 0 currentColor; }
 .hl-attr { color: #4dc9f6; }
 .hl-selector { color: #ffd23b; }
 .hl-property { color: #4dc9f6; }
 .hl-value { color: var(--text-primary); }
-.hl-doctype { color: #c084fc; font-style: italic; }
+.hl-doctype { color: #c084fc; font-style: normal; }
 
 .line-numbers {
   background: var(--bg-secondary);
@@ -1345,8 +1345,8 @@ input, textarea {
   font-size: 14px;
   line-height: 1.6;
   padding: 8px;
-  tab-size: 2;
-  -moz-tab-size: 2;
+  tab-size: 5;
+  -moz-tab-size: 5;
   white-space: pre;
   overflow: auto;
   z-index: 1;
@@ -2603,3 +2603,18 @@ textarea:-moz-autofill:focus {
 .hot-reload-toggle.active .hr-icon-on {
   display: block;
 }
+
+/* Cursor alignment: textarea and highlight overlay must lay out glyphs identically */
+.code-editor, .syntax-overlay, .syntax-overlay code, .syntax-overlay span {
+  font-kerning: none;
+  font-variant-ligatures: none;
+  font-synthesis: none;
+  letter-spacing: 0;
+  word-spacing: 0;
+  text-rendering: optimizeSpeed;
+  font-weight: 400;
+  font-style: normal;
+  tab-size: 5;
+  -moz-tab-size: 5;
+}
+.syntax-overlay .hl-keyword, .syntax-overlay .hl-tag { text-shadow: 0.4px 0 0 currentColor; }
