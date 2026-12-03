@@ -427,28 +427,9 @@ body.android-tool-fullscreen #editor-panel {
   max-width: none !important;
 }
 
-/* Signature help widget: dock at bottom and scroll horizontally without overflowing screen */
+/* Hide signature help widget on Android */
 #signature-widget {
-  position: fixed !important;
-  left: 8px !important;
-  right: 8px !important;
-  top: auto !important;
-  bottom: 78px !important;
-  width: auto !important;
-  height: auto !important;
-  max-height: 48px !important;
-  max-width: calc(100vw - 16px) !important;
-  overflow-x: auto !important;
-  overflow-y: hidden !important;
-  white-space: nowrap !important;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-  z-index: 4800 !important;
-  box-sizing: border-box !important;
-}
-
-#signature-widget::-webkit-scrollbar {
-  display: none;
+  display: none !important;
 }
 
 @media (orientation: landscape) and (max-height: 600px) {
