@@ -792,7 +792,8 @@
     // whole interior and make it impossible to drag the selection,
     // so cap the radius relative to the selection's on-screen size.
     const minSideScreen = Math.min(rect.w, rect.h) * state.zoom;
-    const radiusScreen = Math.min(base, Math.max(5, minSideScreen * 0.3));
+    const minRadius = COARSE_POINTER.matches ? 14 : 5;
+    const radiusScreen = Math.min(base, Math.max(minRadius, minSideScreen * 0.42));
     const radius = radiusScreen / state.zoom;
     let best = null, bestDist = Infinity;
     for (let i = 0; i < HANDLE_NAMES.length; i++) {

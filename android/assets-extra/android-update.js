@@ -48,9 +48,19 @@
     if (dlBtn) {
       dlBtn.addEventListener('click', () => {
         if (window.AndroidHost && typeof window.AndroidHost.downloadAndInstallApk === 'function') {
+          if (typeof window.AndroidHost.canInstallPackages === 'function' && !window.AndroidHost.canInstallPackages()) {
+            window.AndroidHost.downloadAndInstallApk(downloadHref);
+            return;
+          }
           dlBtn.disabled = true;
           dlBtn.textContent = 'Downloading...';
           window.AndroidHost.downloadAndInstallApk(downloadHref);
+          setTimeout(() => {
+            if (dlBtn.isConnected) {
+              dlBtn.disabled = false;
+              dlBtn.textContent = 'Update & Install';
+            }
+          }, 8000);
         } else {
           window.open(downloadHref, '_blank');
         }
