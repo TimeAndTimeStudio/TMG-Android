@@ -792,8 +792,8 @@ function _initTouch() {
     const slotIdx = _touchAllocateSlot(e.pointerId);
     if (slotIdx === -1) return; // over the cap — this finger is ignored entirely
     const slot = TEMF._touchSlots[slotIdx];
-    slot.x = e.offsetX;
-    slot.y = e.offsetY;
+    slot.x = e.offsetX * (canvas.width / canvas.clientWidth);
+    slot.y = e.offsetY * (canvas.height / canvas.clientHeight);
   });
 
   canvas.addEventListener('pointermove', (e) => {
@@ -801,8 +801,8 @@ function _initTouch() {
     const slotIdx = TEMF._touchPointerToSlot.get(e.pointerId);
     if (slotIdx === undefined) return;
     const slot = TEMF._touchSlots[slotIdx];
-    slot.x = e.offsetX;
-    slot.y = e.offsetY;
+    slot.x = e.offsetX * (canvas.width / canvas.clientWidth);
+    slot.y = e.offsetY * (canvas.height / canvas.clientHeight);
   });
 
   canvas.addEventListener('pointerup', (e) => {
