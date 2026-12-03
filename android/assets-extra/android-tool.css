@@ -117,9 +117,26 @@ canvas {
   transform: rotate(-90deg);
 }
 
-/* Pixel Editor: hide "Size" text label and keep slider + number clean */
+/* Pixel Editor: hide "Size" text label and keep slider + number clean at bottom panel */
 #size-label {
   display: none !important;
+}
+
+.tmg-bottom-size-bar {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 6px 12px !important;
+  border-bottom: 1px solid var(--border-dark, #3c3c3c);
+  background: var(--bg-secondary, #252526);
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.tmg-bottom-size-bar #brush-size-slider {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
 }
 
 /* Pixel Editor: Color group */

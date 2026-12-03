@@ -437,12 +437,12 @@
       const hp = state.hoverPixel;
       const already = pixelInSelection(state.selection, hp.x, hp.y);
       const removing = already && !(pointerShift || state.subtractSelect) ? false : (pointerShift || state.subtractSelect);
-      pathForLocalRect({ x: hp.x, y: hp.y, w: 1, h: 1 });
+      pathForLocalRect(brushHighlightRect(hp.x, hp.y));
       overlayCtx.fillStyle = already && !removing
         ? "rgba(255,255,255,0.5)"   // hovering a selected pixel: ready to move
         : removing ? "rgba(255,80,60,0.55)" : "rgba(120,230,150,0.55)";
       overlayCtx.fill();
-      pathForLocalRect({ x: hp.x, y: hp.y, w: 1, h: 1 });
+      pathForLocalRect(brushHighlightRect(hp.x, hp.y));
       overlayCtx.strokeStyle = "rgba(0,0,0,0.85)";
       overlayCtx.lineWidth = 1.5;
       overlayCtx.stroke();
@@ -632,8 +632,22 @@
 
   // Adds (or removes) every canvas pixel on the line (x0,y0)-(x1,y1).
   function paintSelectionLine(x0, y0, x1, y1, subtract) {
-    const pts = linePoints(x0, y0, x1, y1).filter(function (p) {
-      return p.x >= 0 && p.x < state.width && p.y >= 0 && p.y < state.height;
+    const rawPts = linePoints(x0, y0, x1, y1);
+    const seen = new Set();
+    const pts = [];
+    rawPts.forEach(function (p) {
+      const r = brushHighlightRect(p.x, p.y);
+      for (let yy = r.y; yy < r.y + r.h; yy++) {
+        if (yy < 0 || yy >= state.height) continue;
+        for (let xx = r.x; xx < r.x + r.w; xx++) {
+          if (xx < 0 || xx >= state.width) continue;
+          const k = yy * state.width + xx;
+          if (!seen.has(k)) {
+            seen.add(k);
+            pts.push({ x: xx, y: yy });
+          }
+        }
+      }
     });
     if (!pts.length) return;
 

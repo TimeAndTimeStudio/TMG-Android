@@ -109,9 +109,21 @@
     }
   }
 
+  function movePixelSizeToBottom() {
+    const slider = document.getElementById('brush-size-slider');
+    const panel = document.getElementById('panel');
+    if (!slider || !panel) return;
+    const sizeGroup = slider.closest('.rail-group');
+    if (!sizeGroup || sizeGroup.dataset.tmgMoved === '1') return;
+    sizeGroup.dataset.tmgMoved = '1';
+    sizeGroup.classList.add('tmg-bottom-size-bar');
+    panel.insertBefore(sizeGroup, panel.firstChild);
+  }
+
   function boot() {
     initToolStartScreen();
     initCollapsibleSections();
+    movePixelSizeToBottom();
     initPanelHeightResize();
   }
 
