@@ -49,6 +49,19 @@ public final class MainActivity extends Activity {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private WebView mainWebView;
+    private static volatile MainActivity instance;
+
+    /** Forward a console message from the preview WebView to the IDE Console tab. */
+    static void pushConsole(String level, String message) {
+        final MainActivity a = instance;
+        if (a == null || message == null) return;
+        final String js = "window.addConsoleLine&&window.addConsoleLine("
+                + org.json.JSONObject.quote(level) + ",["
+                + org.json.JSONObject.quote(message) + "]);";
+        a.mainHandler.post(() -> {
+            if (a.mainWebView != null) a.mainWebView.evaluateJavascript(js, null);
+        });
+    }
     private LocalHttpServer httpServer;
     private JsEngineBridge jsBridge;
     private ValueCallback<Uri[]> filePathCallback;
@@ -59,6 +72,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        instance = this;
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor("#252526"));
@@ -513,6 +527,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (instance == this) instance = null;
         if (httpServer != null) {
             httpServer.stop();
             httpServer = null;

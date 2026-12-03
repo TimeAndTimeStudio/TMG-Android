@@ -11,6 +11,7 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.webkit.ConsoleMessage;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -38,7 +39,26 @@ public final class PreviewActivity extends Activity {
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
         previewWebView.setWebViewClient(new WebViewClient());
-        previewWebView.setWebChromeClient(new WebChromeClient());
+        previewWebView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onConsoleMessage(ConsoleMessage m) {
+                String level;
+                switch (m.messageLevel()) {
+                    case ERROR: level = "error"; break;
+                    case WARNING: level = "warn"; break;
+                    default: level = "log"; break;
+                }
+                String text = m.message();
+                if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR && m.lineNumber() > 0) {
+                    String src = m.sourceId() == null ? "" : m.sourceId();
+                    int i = src.lastIndexOf('/');
+                    if (i >= 0) src = src.substring(i + 1);
+                    text += " (" + src + ":" + m.lineNumber() + ")";
+                }
+                MainActivity.pushConsole(level, text);
+                return super.onConsoleMessage(m);
+            }
+        });
 
         root.addView(previewWebView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
