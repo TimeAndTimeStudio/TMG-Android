@@ -449,6 +449,18 @@ body.android-tool-fullscreen #editor-panel {
   display: none;
 }
 
+/* Extra scroll space inside editor when soft keyboard is open (especially in landscape) */
+body.android-kb-open .code-editor,
+body.android-kb-open .syntax-overlay {
+  padding-bottom: 55vh !important;
+}
+
+#autocomplete-widget {
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  z-index: 4900 !important;
+}
+
 /* Touch-friendly resize handles */
 .resize-handle {
   touch-action: none;

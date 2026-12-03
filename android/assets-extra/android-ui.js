@@ -1107,6 +1107,47 @@
       updateSigBottom();
     }
 
+    // Keep #autocomplete-widget clear of both the soft keyboard and the typed line,
+    // and add bottom scroll breathing room to the editor when keyboard is visible
+    const acWidget = document.getElementById('autocomplete-widget');
+    const syncKeyboardViewport = () => {
+      const vv = window.visualViewport;
+      const vh = vv ? vv.height : window.innerHeight;
+      const vw = vv ? vv.width : window.innerWidth;
+      const kbOpen = vv ? (window.innerHeight - vv.height - vv.offsetTop) > 40 : false;
+      document.body.classList.toggle('android-kb-open', kbOpen);
+
+      if (acWidget && getComputedStyle(acWidget).display !== 'none') {
+        const maxH = Math.max(80, Math.min(180, vh - 96));
+        acWidget.style.maxHeight = maxH + 'px';
+        const r = acWidget.getBoundingClientRect();
+        let top = r.top;
+        let left = r.left;
+        if (top + r.height > vh - 8) {
+          // Flip above the typed line so it doesn't cover the cursor or go under keyboard
+          const flippedTop = top - r.height - 26;
+          top = flippedTop >= 34 ? flippedTop : Math.max(34, vh - r.height - 8);
+          acWidget.style.top = top + 'px';
+        }
+        if (left + r.width > vw - 8) {
+          left = Math.max(8, vw - r.width - 8);
+          acWidget.style.left = left + 'px';
+        }
+      }
+    };
+    if (acWidget) {
+      new MutationObserver(() => requestAnimationFrame(syncKeyboardViewport)).observe(acWidget, {
+        attributes: true,
+        childList: true,
+        attributeFilter: ['style', 'class']
+      });
+    }
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncKeyboardViewport);
+      window.visualViewport.addEventListener('scroll', syncKeyboardViewport);
+    }
+    syncKeyboardViewport();
+
     // Blocking storage permission modal with only 2 buttons: Open Settings & Restart App
     if (window.AndroidHost && typeof window.AndroidHost.hasStoragePermission === 'function' && !window.AndroidHost.hasStoragePermission()) {
       const permOverlay = document.createElement('div');
