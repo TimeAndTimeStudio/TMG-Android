@@ -1079,35 +1079,40 @@
     // Auto-scroll active parameter in signature help widget & keep it above soft keyboard
     const sigWidget = document.getElementById('signature-widget');
     if (sigWidget) {
+      let sigBusy = false;
       const updateSigBottom = () => {
-        const vv = window.visualViewport;
-        const vh = vv ? vv.height : window.innerHeight;
-        const kbHeight = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
-        const bottomPx = kbHeight > 40 ? (kbHeight + 8) : 78;
+        if (sigBusy || getComputedStyle(sigWidget).display === 'none') return;
+        sigBusy = true;
+        try {
+          const vv = window.visualViewport;
+          const vh = vv ? vv.height : window.innerHeight;
+          const kbHeight = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+          const bottomPx = kbHeight > 40 ? (kbHeight + 8) : 78;
 
-        // Check if cursor line is near the bottom; if so, place signature widget at top of editor
-        const ed = document.getElementById('code-editor');
-        let placeTop = false;
-        if (ed) {
-          const edRect = ed.getBoundingClientRect();
-          const lineH = parseFloat(getComputedStyle(ed).lineHeight) || 20;
-          const pos = ed.selectionStart || 0;
-          const lineIdx = ed.value.slice(0, pos).split('\n').length - 1;
-          const cursorY = edRect.top + lineIdx * lineH - ed.scrollTop;
-          const sigTopIfBottom = vh - bottomPx - 44;
-          if (cursorY + lineH + 8 > sigTopIfBottom) {
-            placeTop = true;
+          const ed = document.getElementById('code-editor');
+          if (ed) {
+            const edRect = ed.getBoundingClientRect();
+            const lineH = parseFloat(getComputedStyle(ed).lineHeight) || 20;
+            const pos = ed.selectionStart || 0;
+            const lineIdx = ed.value.slice(0, pos).split('\n').length - 1;
+            const cursorY = edRect.top + lineIdx * lineH - ed.scrollTop;
+            const sigTopIfBottom = vh - bottomPx - 44;
+            if (cursorY + lineH + 8 > sigTopIfBottom) {
+              const targetTop = Math.max(36, Math.round(edRect.top + 4)) + 'px';
+              if (sigWidget.style.top !== targetTop) sigWidget.style.setProperty('top', targetTop, 'important');
+              if (sigWidget.style.bottom !== 'auto') sigWidget.style.setProperty('bottom', 'auto', 'important');
+              return;
+            }
           }
-          if (placeTop) {
-            sigWidget.style.setProperty('top', Math.max(36, Math.round(edRect.top + 4)) + 'px', 'important');
-            sigWidget.style.setProperty('bottom', 'auto', 'important');
-            return;
-          }
+          const targetBottom = bottomPx + 'px';
+          if (sigWidget.style.top !== 'auto') sigWidget.style.setProperty('top', 'auto', 'important');
+          if (sigWidget.style.bottom !== targetBottom) sigWidget.style.setProperty('bottom', targetBottom, 'important');
+        } finally {
+          sigBusy = false;
         }
-        sigWidget.style.setProperty('top', 'auto', 'important');
-        sigWidget.style.setProperty('bottom', bottomPx + 'px', 'important');
       };
       const scrollActiveSig = () => {
+        if (sigBusy) return;
         updateSigBottom();
         const active = sigWidget.querySelector('.sig-param-active, .active, b, strong');
         if (active && typeof active.scrollIntoView === 'function') {
@@ -1116,9 +1121,7 @@
       };
       new MutationObserver(scrollActiveSig).observe(sigWidget, {
         childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['class', 'style']
+        subtree: true
       });
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', updateSigBottom);
@@ -1130,36 +1133,42 @@
     // Keep #autocomplete-widget clear of both the soft keyboard and the typed line,
     // and add bottom scroll breathing room to the editor when keyboard is visible
     const acWidget = document.getElementById('autocomplete-widget');
+    let acBusy = false;
     const syncKeyboardViewport = () => {
-      const vv = window.visualViewport;
-      const vh = vv ? vv.height : window.innerHeight;
-      const vw = vv ? vv.width : window.innerWidth;
-      const kbOpen = vv ? (window.innerHeight - vv.height - vv.offsetTop) > 40 : false;
-      document.body.classList.toggle('android-kb-open', kbOpen);
+      if (acBusy) return;
+      acBusy = true;
+      try {
+        const vv = window.visualViewport;
+        const vh = vv ? vv.height : window.innerHeight;
+        const vw = vv ? vv.width : window.innerWidth;
+        const kbOpen = vv ? (window.innerHeight - vv.height - vv.offsetTop) > 40 : false;
+        document.body.classList.toggle('android-kb-open', kbOpen);
 
-      if (acWidget && getComputedStyle(acWidget).display !== 'none') {
-        const maxH = Math.max(80, Math.min(180, vh - 96));
-        acWidget.style.maxHeight = maxH + 'px';
-        const r = acWidget.getBoundingClientRect();
-        let top = r.top;
-        let left = r.left;
-        if (top + r.height > vh - 8) {
-          // Flip above the typed line so it doesn't cover the cursor or go under keyboard
-          const flippedTop = top - r.height - 26;
-          top = flippedTop >= 34 ? flippedTop : Math.max(34, vh - r.height - 8);
-          acWidget.style.top = top + 'px';
+        if (acWidget && getComputedStyle(acWidget).display !== 'none') {
+          const maxH = Math.max(80, Math.min(180, vh - 96)) + 'px';
+          if (acWidget.style.maxHeight !== maxH) acWidget.style.maxHeight = maxH;
+          const r = acWidget.getBoundingClientRect();
+          let top = r.top;
+          let left = r.left;
+          if (top + r.height > vh - 8) {
+            const flippedTop = top - r.height - 26;
+            top = flippedTop >= 34 ? flippedTop : Math.max(34, vh - r.height - 8);
+            const tStr = Math.round(top) + 'px';
+            if (acWidget.style.top !== tStr) acWidget.style.top = tStr;
+          }
+          if (left + r.width > vw - 8) {
+            left = Math.max(8, vw - r.width - 8);
+            const lStr = Math.round(left) + 'px';
+            if (acWidget.style.left !== lStr) acWidget.style.left = lStr;
+          }
         }
-        if (left + r.width > vw - 8) {
-          left = Math.max(8, vw - r.width - 8);
-          acWidget.style.left = left + 'px';
-        }
+      } finally {
+        acBusy = false;
       }
     };
     if (acWidget) {
       new MutationObserver(() => requestAnimationFrame(syncKeyboardViewport)).observe(acWidget, {
-        attributes: true,
-        childList: true,
-        attributeFilter: ['style', 'class']
+        childList: true
       });
     }
     if (window.visualViewport) {
