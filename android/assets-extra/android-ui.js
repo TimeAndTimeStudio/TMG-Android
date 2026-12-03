@@ -157,6 +157,26 @@
     }
 
     syncSpotifyBar(app, statusBar);
+    syncToolStatusBar(app, statusBar);
+  }
+
+  function syncToolStatusBar(app, statusBar) {
+    if (!app || !statusBar) return;
+    const ids = ['tool-pos', 'tool-size', 'tool-zoom', 'tool-rot'];
+    const els = ids.map((id) => document.getElementById(id)).filter(Boolean);
+    if (!els.length) return;
+
+    let bar = document.getElementById('android-tool-status-bar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'android-tool-status-bar';
+      bar.className = 'android-tool-status-bar';
+      const anchor = document.getElementById('android-spotify-bar') || statusBar;
+      app.insertBefore(bar, anchor);
+    }
+    els.forEach((el) => {
+      if (el.parentElement !== bar) bar.appendChild(el);
+    });
   }
 
   function syncSpotifyBar(app, statusBar) {
@@ -1015,6 +1035,7 @@
         }
       }
 
+      const toolStatusBar = document.getElementById('android-tool-status-bar');
       const docsView = document.getElementById('docs-view');
       const docsActive = docsView && (docsView.classList.contains('active') || docsView.style.display === 'block' || docsView.style.display === 'flex');
       if (docsActive) {
@@ -1026,6 +1047,7 @@
             hasVisibleTool = true;
           }
         });
+        if (toolStatusBar) toolStatusBar.style.display = hasVisibleTool ? 'flex' : 'none';
         if (hasVisibleTool) {
           group.classList.add('tool-only-mode');
           group.style.display = 'flex';
@@ -1034,6 +1056,7 @@
         }
         return;
       }
+      if (toolStatusBar) toolStatusBar.style.display = 'none';
 
       const editorWrapper = document.getElementById('editor-wrapper');
       const editorActive = editorWrapper && editorWrapper.classList.contains('active');

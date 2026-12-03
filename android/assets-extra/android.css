@@ -721,6 +721,28 @@ body.android-tool-fullscreen #editor-panel {
   }
 }
 
+/* Dedicated Pixel/Tool status bar (pos, size, zoom, rotation) above Spotify/path bar */
+.android-tool-status-bar {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+  padding: 2px 10px;
+  background: var(--bg-secondary, #252526);
+  border-top: 1px solid var(--border-dark, #3c3c3c);
+  color: var(--text-secondary, #ccc);
+  font-size: 11px;
+  flex-shrink: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  scrollbar-width: none;
+}
+
+.android-tool-status-bar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Dedicated Spotify bar placed above the status/path bar in portrait or narrow screens */
 .android-spotify-bar {
   display: none;
