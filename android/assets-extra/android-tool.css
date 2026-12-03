@@ -308,3 +308,24 @@ canvas {
   color: #1e1e1e;
   border-color: #ff8c00;
 }
+
+/* Built-in Docs overlay inside Pixel Editor: prevent X scrollbar */
+#docs-panel {
+  max-width: 94vw !important;
+  overflow-x: hidden !important;
+  box-sizing: border-box !important;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+
+#docs-panel * {
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+#docs-panel pre,
+#docs-panel code {
+  white-space: pre-wrap !important;
+  word-break: break-word !important;
+  overflow-x: hidden !important;
+}
