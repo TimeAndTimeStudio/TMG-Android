@@ -73,9 +73,9 @@
       const dy = startY - e.touches[0].clientY;
       const maxH = Math.max(80, window.innerHeight - 140);
       const newH = Math.max(80, Math.min(maxH, startH + dy));
-      panel.style.maxHeight = 'none';
-      panel.style.height = newH + 'px';
-      panel.style.flex = '0 0 ' + newH + 'px';
+      panel.style.setProperty('max-height', 'none', 'important');
+      panel.style.setProperty('height', newH + 'px', 'important');
+      panel.style.setProperty('flex', '0 0 ' + newH + 'px', 'important');
       e.preventDefault();
     }, { passive: false });
 

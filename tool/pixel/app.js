@@ -2132,7 +2132,7 @@
     const size = colorWheel.width;
     const cx = size / 2;
     const cy = size / 2;
-    const radius = cx - 5;
+    const radius = cx - 9;
     const rad = (wheelHue * Math.PI) / 180;
     const dist = Math.min(1, Math.max(0, wheelSat)) * radius;
     const px = cx + Math.cos(rad) * dist;

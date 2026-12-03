@@ -1018,8 +1018,15 @@
       const docsView = document.getElementById('docs-view');
       const docsActive = docsView && (docsView.classList.contains('active') || docsView.style.display === 'block' || docsView.style.display === 'flex');
       if (docsActive) {
-        const hasToolFrame = !!docsView.querySelector('iframe[src*="/tool/"]');
-        if (hasToolFrame) {
+        const toolFrames = docsView.querySelectorAll('iframe[src*="/tool/"]');
+        let hasVisibleTool = false;
+        toolFrames.forEach((f) => {
+          const page = f.closest('.docs-page');
+          if (!page || (!page.hidden && getComputedStyle(page).display !== 'none')) {
+            hasVisibleTool = true;
+          }
+        });
+        if (hasVisibleTool) {
           group.classList.add('tool-only-mode');
           group.style.display = 'flex';
         } else {
@@ -1041,7 +1048,7 @@
     const ctxObserver = new MutationObserver(syncToolbarContext);
     ['start-screen', 'docs-view', 'editor-wrapper'].forEach((id) => {
       const el = document.getElementById(id);
-      if (el) ctxObserver.observe(el, { attributes: true, childList: true, subtree: false, attributeFilter: ['class', 'style'] });
+      if (el) ctxObserver.observe(el, { attributes: true, childList: true, subtree: id === 'docs-view', attributeFilter: ['class', 'style', 'hidden'] });
     });
     ctxObserver.observe(document.body, { childList: true, subtree: false });
     syncToolbarContext();

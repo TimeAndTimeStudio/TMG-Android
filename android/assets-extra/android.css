@@ -694,6 +694,7 @@ body.android-tool-fullscreen #editor-panel {
   .dropdown-menu {
     max-width: 92vw;
     min-width: 180px;
+    z-index: 6000 !important;
   }
 
   .dropdown-kbd {

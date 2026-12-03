@@ -76,7 +76,7 @@ canvas {
   .sidebar, .left-panel, .right-panel, .palette-panel, .layers-panel, aside {
     width: 100% !important;
     max-width: none !important;
-    max-height: 28dvh !important;
+    max-height: 28dvh;
     flex-shrink: 0;
   }
 }
