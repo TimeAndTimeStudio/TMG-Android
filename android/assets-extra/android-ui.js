@@ -422,8 +422,9 @@
       editor.value = editor.value.slice(0, start) + editor.value.slice(end);
       editor.selectionStart = editor.selectionEnd = start;
     } else if (start > 0) {
-      editor.value = editor.value.slice(0, start - 1) + editor.value.slice(start);
-      editor.selectionStart = editor.selectionEnd = start - 1;
+      const n = (window.tmgBackspaceCount ? window.tmgBackspaceCount(editor.value, start) : 1) || 1;
+      editor.value = editor.value.slice(0, start - n) + editor.value.slice(start);
+      editor.selectionStart = editor.selectionEnd = start - n;
     } else {
       return;
     }
@@ -494,13 +495,14 @@
   }
 
   const TOOLBAR_CFG_KEY = 'tmg-android-toolbar-config-v1';
-  const DEFAULT_TOOLBAR_ORDER = ['save', 'undo', 'redo', 'outdent', 'indent', 'enter', 'delete', 'find', 'kbd', 'rotate'];
+  const DEFAULT_TOOLBAR_ORDER = ['save', 'undo', 'redo', 'outdent', 'indent', 'tab', 'enter', 'delete', 'find', 'kbd', 'rotate'];
   const TOOLBAR_LABELS = {
     save: 'Save (Ctrl+S)',
     undo: 'Undo',
     redo: 'Redo',
     outdent: 'Outdent (←)',
     indent: 'Indent (→)',
+    tab: 'Tab (5 spaces)',
     enter: 'Enter (↵)',
     delete: 'Delete (⌫)',
     find: 'Find (Ctrl+F)',
@@ -718,6 +720,12 @@
     );
     bindToolButton(indentBtn, () => indentLines(true));
 
+    // Tab tool: insert one tab (5 spaces) at the cursor
+    const tabBtn = makeBtn('tmg-tab-btn', 'Tab (5 spaces)', 'Tab', false);
+    tabBtn.style.fontSize = '10px';
+    tabBtn.style.fontWeight = '600';
+    bindToolButton(tabBtn, () => insertEditorText('     '));
+
     // Enter (new line with auto-indent)
     const enterBtn = makeBtn(
       'tmg-enter-btn',
@@ -811,6 +819,7 @@
       redo: redoBtn,
       outdent: outdentBtn,
       indent: indentBtn,
+      tab: tabBtn,
       enter: enterBtn,
       delete: deleteBtn,
       find: findBtn,

@@ -75,8 +75,36 @@
     'random', 'PI'
   ];
 
+  // Backspace right after a Tab (5 spaces) removes the whole tab at once.
+  // Inside the leading indentation it snaps back to the previous multiple of 5.
+  const TAB_WIDTH = 5;
+  function backspaceCount(value, pos) {
+    if (pos <= 0) return 0;
+    let r = 0;
+    while (r < pos && value.charAt(pos - 1 - r) === ' ') r++;
+    if (r < 2) return 1;
+    const lineStart = value.lastIndexOf('\n', pos - 1) + 1;
+    const inIndent = (pos - lineStart) === r; // only spaces before the cursor on this line
+    if (inIndent) return (r % TAB_WIDTH) || TAB_WIDTH;
+    return r >= TAB_WIDTH ? TAB_WIDTH : 1;
+  }
+  window.tmgBackspaceCount = backspaceCount;
+
   let pendingBeforeInput = null;
-  editor.addEventListener('beforeinput', () => {
+  editor.addEventListener('beforeinput', (ev) => {
+    if (ev && ev.inputType === 'deleteContentBackward' &&
+        editor.selectionStart === editor.selectionEnd) {
+      const pos = editor.selectionStart;
+      const n = backspaceCount(editor.value, pos);
+      if (n > 1) {
+        ev.preventDefault();
+        saveUndoState();
+        editor.value = editor.value.slice(0, pos - n) + editor.value.slice(pos);
+        editor.setSelectionRange(pos - n, pos - n);
+        notifyExternalEdit();
+        return;
+      }
+    }
     pendingBeforeInput = {
       content: editor.value,
       selectionStart: editor.selectionStart,
