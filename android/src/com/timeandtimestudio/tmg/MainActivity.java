@@ -372,6 +372,32 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean hasStoragePermission() {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                return Environment.isExternalStorageManager();
+            }
+            return checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+        }
+
+        @JavascriptInterface
+        public void openStoragePermissionSettings() {
+            mainHandler.post(() -> requestStorageAccessIfNeeded());
+        }
+
+        @JavascriptInterface
+        public void restartApp() {
+            mainHandler.post(() -> {
+                Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
+                if (launch != null) {
+                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(launch);
+                }
+                finish();
+                Runtime.getRuntime().exit(0);
+            });
+        }
+
+        @JavascriptInterface
         public void downloadAndInstallApk(String apkUrl) {
             if (apkUrl == null || apkUrl.isEmpty()) return;
             mainHandler.post(() -> {

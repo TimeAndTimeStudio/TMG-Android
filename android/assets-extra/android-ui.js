@@ -1062,6 +1062,33 @@
         attributeFilter: ['class', 'style']
       });
     }
+
+    // Blocking storage permission modal with only 2 buttons: Open Settings & Restart App
+    if (window.AndroidHost && typeof window.AndroidHost.hasStoragePermission === 'function' && !window.AndroidHost.hasStoragePermission()) {
+      const permOverlay = document.createElement('div');
+      permOverlay.id = 'tmg-perm-modal';
+      permOverlay.className = 'modal-overlay solid';
+      permOverlay.style.zIndex = '20000';
+      permOverlay.innerHTML =
+        '<div class="modal" style="max-width:340px;">'
+        + '<div class="modal-header"><span class="modal-title">Storage Permission Required</span></div>'
+        + '<div class="modal-body"><p style="margin:0;color:var(--text-primary);font-size:13px;line-height:1.5;">TMG needs All Files Access to create and open projects in Documents/TMG.</p></div>'
+        + '<div class="modal-footer" style="display:flex;gap:8px;justify-content:flex-end;">'
+        + '<button type="button" class="modal-btn" id="tmg-perm-restart">Restart App</button>'
+        + '<button type="button" class="modal-btn primary" id="tmg-perm-grant">Grant Permission</button>'
+        + '</div></div>';
+      document.body.appendChild(permOverlay);
+      permOverlay.querySelector('#tmg-perm-grant').addEventListener('click', () => {
+        if (window.AndroidHost && typeof window.AndroidHost.openStoragePermissionSettings === 'function') {
+          window.AndroidHost.openStoragePermissionSettings();
+        }
+      });
+      permOverlay.querySelector('#tmg-perm-restart').addEventListener('click', () => {
+        if (window.AndroidHost && typeof window.AndroidHost.restartApp === 'function') {
+          window.AndroidHost.restartApp();
+        }
+      });
+    }
   }
 
   function patchSpotifyWindowOpen() {
