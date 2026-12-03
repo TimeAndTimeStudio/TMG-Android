@@ -120,11 +120,41 @@
     panel.insertBefore(sizeGroup, panel.firstChild);
   }
 
+  function initClearSelectButton() {
+    const subBtn = document.getElementById('btn-select-subtract');
+    const selBtn = document.getElementById('btn-select');
+    const pselBtn = document.getElementById('btn-select-pixel');
+    if (!subBtn || !subBtn.parentElement || document.getElementById('tmg-btn-deselect')) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'tmg-btn-deselect';
+    btn.type = 'button';
+    btn.className = 'tool-btn icon-btn hidden';
+    btn.title = 'Clear selection (Esc)';
+    btn.setAttribute('aria-label', 'Clear selection');
+    btn.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="4" width="16" height="16" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2.5"/><path d="M9 9l6 6M15 9l-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
+    btn.addEventListener('click', () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    subBtn.parentElement.insertBefore(btn, subBtn.nextSibling);
+
+    const syncVis = () => {
+      const isSel = (selBtn && selBtn.classList.contains('active')) || (pselBtn && pselBtn.classList.contains('active'));
+      btn.classList.toggle('hidden', !isSel);
+    };
+    const obs = new MutationObserver(syncVis);
+    if (selBtn) obs.observe(selBtn, { attributes: true, attributeFilter: ['class'] });
+    if (pselBtn) obs.observe(pselBtn, { attributes: true, attributeFilter: ['class'] });
+    syncVis();
+  }
+
   function boot() {
     initToolStartScreen();
     initCollapsibleSections();
     movePixelSizeToBottom();
     initPanelHeightResize();
+    initClearSelectButton();
   }
 
   if (document.readyState === 'loading') {

@@ -314,7 +314,7 @@
   }
 
   function brushHighlightRect(cx, cy) {
-    if ((state.tool === "pencil" || state.tool === "eraser" || state.tool === "pselect") && state.brushSize > 1) {
+    if ((state.tool === "pencil" || state.tool === "eraser") && state.brushSize > 1) {
       const size = state.brushSize;
       const half = Math.floor(size / 2);
       return { x: cx - half, y: cy - half, w: size, h: size };
