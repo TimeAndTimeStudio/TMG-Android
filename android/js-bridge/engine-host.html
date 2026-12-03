@@ -389,7 +389,7 @@
             if (node.left && node.left.name) declared.add(node.left.name);
             break;
           case 'FunctionDeclaration':
-            if (node.name) declared.add(node.name);
+            if (node.name) declared.add(typeof node.name === 'string' ? node.name : node.name.name);
             if (node.parameters) {
               for (const p of node.parameters) if (p.name) declared.add(p.name);
             }
