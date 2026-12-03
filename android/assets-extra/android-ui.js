@@ -1081,11 +1081,31 @@
     if (sigWidget) {
       const updateSigBottom = () => {
         const vv = window.visualViewport;
-        if (vv) {
-          const kbHeight = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-          const bottomPx = kbHeight > 40 ? (kbHeight + 8) : 78;
-          sigWidget.style.setProperty('bottom', bottomPx + 'px', 'important');
+        const vh = vv ? vv.height : window.innerHeight;
+        const kbHeight = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+        const bottomPx = kbHeight > 40 ? (kbHeight + 8) : 78;
+
+        // Check if cursor line is near the bottom; if so, place signature widget at top of editor
+        const ed = document.getElementById('code-editor');
+        let placeTop = false;
+        if (ed) {
+          const edRect = ed.getBoundingClientRect();
+          const lineH = parseFloat(getComputedStyle(ed).lineHeight) || 20;
+          const pos = ed.selectionStart || 0;
+          const lineIdx = ed.value.slice(0, pos).split('\n').length - 1;
+          const cursorY = edRect.top + lineIdx * lineH - ed.scrollTop;
+          const sigTopIfBottom = vh - bottomPx - 44;
+          if (cursorY + lineH + 8 > sigTopIfBottom) {
+            placeTop = true;
+          }
+          if (placeTop) {
+            sigWidget.style.setProperty('top', Math.max(36, Math.round(edRect.top + 4)) + 'px', 'important');
+            sigWidget.style.setProperty('bottom', 'auto', 'important');
+            return;
+          }
         }
+        sigWidget.style.setProperty('top', 'auto', 'important');
+        sigWidget.style.setProperty('bottom', bottomPx + 'px', 'important');
       };
       const scrollActiveSig = () => {
         updateSigBottom();
